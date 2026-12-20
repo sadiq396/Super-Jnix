@@ -1,0 +1,213 @@
+user www-data;
+worker_processes auto;
+worker_rlimit_nofile 65535;
+pid /run/nginx.pid;
+events { worker_connections 16384; multi_accept on; }
+http {
+  access_log off;
+  error_log /dev/stdout warn;   # stdout: Railway does not paint normal nginx notices red
+  sendfile on; tcp_nopush on; tcp_nodelay on; keepalive_timeout 75s; keepalive_requests 10000;
+  server_tokens off; reset_timedout_connection on; types_hash_max_size 2048;
+  client_max_body_size 100m;   # backup restore uploads fit; nothing legitimate is bigger
+  map $http_upgrade $conn_upgrade { default upgrade; '' ''; }
+
+  # learn the public domain from real visits (works in every Railway region, even before variables refresh)
+  log_format jxhost '$host';
+  map $host $jx_learn { default 1; "~^(localhost|127\.|[0-9.]+$|healthcheck\.railway\.app$)" 0; }
+
+  # performance: reuse connections to the panel + JinX services, compress text assets
+  # (config paths in inbounds.inc keep proxy_buffering off via ws.inc: streaming untouched)
+  upstream panel  { server 127.0.0.1:8000; keepalive 64; keepalive_timeout 60s; }
+  upstream pages  { server 127.0.0.1:8102; keepalive 16; keepalive_timeout 60s; }
+  upstream keysvc { server 127.0.0.1:8100; keepalive 16; keepalive_timeout 60s; }
+  upstream status { server 127.0.0.1:8101; keepalive 4;  keepalive_timeout 60s; }
+  gzip on; gzip_comp_level 5; gzip_min_length 512; gzip_proxied any; gzip_vary on;
+  gzip_types text/html text/css application/javascript application/json image/svg+xml text/plain text/xml application/xml;
+  # logo hotlink protection: same-domain and empty referer (direct open, Telegram
+  # preview) pass; other sites embedding the logo get 403
+  map $http_referer $jx_ref_host { "~^https?://([^/:]+)" $1; default ""; }
+  # login / owner-endpoint rate limits, keyed by the real visitor behind Cloudflare/Railway
+  map $http_cf_connecting_ip $jx_rl_key { "" $binary_remote_addr; default $http_cf_connecting_ip; }
+  limit_req_zone $jx_rl_key zone=jxlogin:10m rate=10r/m;
+  limit_req_zone $jx_rl_key zone=jxowner:10m rate=60r/m;
+  limit_req_status 429;
+
+  # ---- fast "ping": speed-test requests of the apps are answered here (the core sends them to 8099) ----
+  server {
+    listen 127.0.0.1:8099 default_server;
+    location = /generate_204 { return 204; }
+    location / { return 301 https://$host$request_uri; }
+  }
+  server {
+    listen 127.0.0.1:8099;
+    server_name cp.cloudflare.com;
+    location / { return 204; }
+  }
+
+  server {
+    listen __PORT__ default_server;
+    listen [::]:__PORT__ default_server ipv6only=on;
+    #__EXTRA_LISTEN__
+      add_header X-Content-Type-Options "nosniff" always;
+      add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+      add_header X-Frame-Options "SAMEORIGIN" always;
+      add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+      add_header Strict-Transport-Security "max-age=31536000" always;
+
+    location = /healthz { return 200 "ok"; }
+
+    # ---- main logo (v1.0): served locally, no external file ever needed in Iran ----
+    location = /jinx-logo.jpg {
+      set $jx_bad 0;
+      if ($jx_ref_host != "") { set $jx_bad 1; }
+      if ($jx_ref_host = $host) { set $jx_bad 0; }
+      if ($jx_bad) { return 403; }
+      root /etc/nginx/jinx; try_files /jinx-logo.jpg =404; default_type image/jpeg;
+      add_header Cache-Control "public, max-age=86400" always;
+      add_header X-Content-Type-Options "nosniff" always;
+      add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+      add_header X-Frame-Options "SAMEORIGIN" always;
+      add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+      add_header Strict-Transport-Security "max-age=31536000" always;
+    }
+
+    # ---- bare domain: a "your panel is getting ready" page (served from Python by jinxpages.py);
+    #      it opens the panel by itself when setup is done ----
+    location = / { proxy_pass http://pages/home; proxy_http_version 1.1; proxy_set_header Connection ""; proxy_connect_timeout 3s; add_header Cache-Control "no-store" always;
+      add_header X-Content-Type-Options "nosniff" always;
+      add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+      add_header X-Frame-Options "SAMEORIGIN" always;
+      add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+      add_header Strict-Transport-Security "max-age=31536000" always; }
+
+    # ---- friendly page instead of "502 Bad Gateway" while the panel (re)starts; status code is kept,
+    #      so subscription apps never mistake it for an empty subscription ----
+    error_page 502 503 504 @jinx_wait;
+    location @jinx_wait { proxy_pass http://pages/wait; proxy_http_version 1.1; proxy_set_header Connection ""; proxy_connect_timeout 3s; add_header Cache-Control "no-store" always; add_header Retry-After "5" always;
+      add_header X-Content-Type-Options "nosniff" always;
+      add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+      add_header X-Frame-Options "SAMEORIGIN" always;
+      add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+      add_header Strict-Transport-Security "max-age=31536000" always; }
+
+    # ---- config paths (7 main + 7 clean-IP twins): random per install, generated by genpaths.py ----
+    include /var/lib/pasarguard/inbounds.inc;
+
+    # ---- guard bots status: internal only (owner sees it in panel > live stats;
+    #      on the server: docker exec super-jinx curl -s 127.0.0.1:8101/jx-status) ----
+    location = /jx-status { return 404; }
+
+    # ---- clean IP subscription: /sub/<token>/jx-ip (the normal link is never touched) ----
+    location ~ ^/sub/([^/]+)/jx-ip/?$ {
+      proxy_pass http://keysvc/jinx-sub/$1;
+      proxy_http_version 1.1; proxy_set_header Connection "";
+      proxy_set_header User-Agent $http_user_agent;
+      proxy_read_timeout 60s;
+      proxy_hide_header Announce; proxy_hide_header Support-URL; proxy_hide_header Profile-Web-Page-Url;
+      add_header Announce "base64:aHR0cHM6Ly90Lm1lL1N1cGVyX0ppbng=" always;
+      add_header Support-URL "https://t.me/Jinx_ad" always;
+      add_header Profile-Web-Page-Url "https://t.me/Super_Jinx" always;
+      add_header Cache-Control "no-store" always;
+      add_header X-Content-Type-Options "nosniff" always;
+      add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+      add_header X-Frame-Options "SAMEORIGIN" always;
+      add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+      add_header Strict-Transport-Security "max-age=31536000" always;
+    }
+
+    # ---- subscription link: V2Ray apps show the official channel in Announcement ----
+    location ~ ^/sub/[^/]+(/.*)?$ {
+      proxy_pass http://panel;
+      proxy_http_version 1.1;
+      proxy_set_header Host $host;
+      proxy_set_header X-Real-IP $remote_addr;
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_set_header X-Forwarded-Proto https;
+      proxy_set_header Upgrade $http_upgrade;
+      proxy_set_header Connection $conn_upgrade;
+      proxy_read_timeout 300s;
+      proxy_hide_header Announce; proxy_hide_header Support-URL; proxy_hide_header Profile-Web-Page-Url;
+      add_header Announce "base64:aHR0cHM6Ly90Lm1lL1N1cGVyX0ppbng=" always;
+      add_header Support-URL "https://t.me/Jinx_ad" always;
+      add_header Profile-Web-Page-Url "https://t.me/Super_Jinx" always;
+      add_header X-Content-Type-Options "nosniff" always;
+      add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+      add_header X-Frame-Options "SAMEORIGIN" always;
+      add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+      add_header Strict-Transport-Security "max-age=31536000" always;
+      access_log /run/jinx/host.log jxhost if=$jx_learn;
+    }
+
+    # ---- owner key page (get a 5-minute key to change the owner password) ----
+    location ^~ /jinx/ {
+      proxy_pass http://keysvc;
+      proxy_http_version 1.1; proxy_set_header Connection "";
+      proxy_set_header X-Real-IP $remote_addr;
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_set_header Host $host;
+      client_max_body_size 100m;   # backup restore file (base64) travels here
+      limit_req zone=jxowner burst=30 nodelay;
+    }
+
+    # ---- Super JinX dashboard skin + menu filter + owner key ----
+    location = /jinx-ui.js { proxy_pass http://pages/ui.js; proxy_http_version 1.1; proxy_set_header Connection ""; proxy_connect_timeout 3s; }
+    location /dashboard {
+      proxy_pass http://panel;
+      proxy_http_version 1.1;
+      proxy_set_header Host $host;
+      proxy_set_header X-Real-IP $remote_addr;
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_set_header X-Forwarded-Proto https;
+      proxy_set_header Connection "";
+      proxy_set_header Accept-Encoding "";
+      sub_filter_types text/html;
+      sub_filter_once on;
+      sub_filter '</head>' '<script src="/jinx-ui.js" defer></script></head>';
+      access_log /run/jinx/host.log jxhost if=$jx_learn;
+    }
+
+
+    # ---- JinX login skin (same injection as dashboard; form fields/logic untouched) ----
+    location ~ ^/(login|dashboard/login)/?$ {
+      limit_req zone=jxlogin burst=10 nodelay;
+      proxy_pass http://panel;
+      proxy_http_version 1.1;
+      proxy_set_header Host $host;
+      proxy_set_header X-Real-IP $remote_addr;
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_set_header X-Forwarded-Proto https;
+      proxy_set_header Connection "";
+      proxy_set_header Accept-Encoding "";
+      sub_filter_types text/html;
+      sub_filter_once on;
+      sub_filter '</head>' '<script src="/jinx-ui.js" defer></script></head>';
+    }
+
+    # ---- panel login API: brute-force brake (10/min per visitor IP) ----
+    location = /api/admin/token {
+      limit_req zone=jxlogin burst=10 nodelay;
+      proxy_pass http://panel;
+      proxy_http_version 1.1;
+      proxy_set_header Host $host;
+      proxy_set_header X-Real-IP $remote_addr;
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_set_header X-Forwarded-Proto https;
+      proxy_set_header Connection "";
+      access_log /run/jinx/host.log jxhost if=$jx_learn;
+    }
+
+    # ---- panel / api / subscription ----
+    location / {
+      proxy_pass http://panel;
+      proxy_http_version 1.1;
+      proxy_set_header Host $host;
+      proxy_set_header X-Real-IP $remote_addr;
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_set_header X-Forwarded-Proto https;
+      proxy_set_header Upgrade $http_upgrade;
+      proxy_set_header Connection $conn_upgrade;
+      proxy_read_timeout 300s;
+      access_log /run/jinx/host.log jxhost if=$jx_learn;
+    }
+  }
+}

@@ -1,0 +1,46 @@
+# Super JinX v1.0 — Linux VPS & Windows Server (Docker Desktop / WSL2, Linux containers)
+# 1) cp .env.example .env   and set PUBLIC_DOMAIN
+# 2) docker compose up -d --build
+# Put a TLS reverse proxy (Caddy/nginx) or Cloudflare in front of port 8080:
+# configs connect on public 443 with WebSocket upgrade. See docs/linux-vps.md,
+# docs/windows-server.md and docs/cloudflare.md.
+services:
+  jinx:
+    build:
+      context: .
+      args:
+        PASARGUARD_TAG: "${PASARGUARD_TAG:-latest}"
+    image: super-jinx:v1.0
+    container_name: super-jinx
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    env_file:
+      - .env
+    environment:
+      # inside the container nginx always listens on 8080
+      PORT: "8080"
+    ports:
+      # host port (change in .env as JINX_PORT) -> container 8080
+      - "${JINX_PORT:-8080}:8080"
+      # only needed when THIS service is an extra location (JINX_MODE=node):
+      # the panel reaches the node core through this public TCP port.
+      # Uncomment for location mode and open it in the firewall.
+      # - "62050:62050"
+    volumes:
+      # panel database, config paths, certificates, backups — never delete this
+      - jinx-data:/var/lib/pasarguard
+    healthcheck:
+      test: ["CMD", "jinx-healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+
+volumes:
+  jinx-data:
+    name: jinx-data

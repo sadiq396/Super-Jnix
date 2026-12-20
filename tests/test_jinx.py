@@ -1,0 +1,138 @@
+"""JinX v1.0 release checks: pages embedded, credits, announcement, no stray page files."""
+import os, re, sys, unittest
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+import jinxpages
+
+ROOT = os.path.join(os.path.dirname(__file__), "..")
+
+class TestPages(unittest.TestCase):
+    def test_assets_decode(self):
+        for name in ("home", "wait", "sub", "ui"):
+            self.assertGreater(len(jinxpages.get(name)), 1000, name)
+
+    def test_no_separate_page_files(self):
+        bad = []
+        for dp, dns, fns in os.walk(ROOT):
+            dns[:] = [d for d in dns if d not in (".git", "__pycache__")]
+            bad += [f for f in fns if f.endswith((".html", ".js"))]
+        self.assertEqual(bad, [])
+
+    def test_credits_present(self):
+        ui = jinxpages.get("ui").decode()
+        for needle in ("@Jinx_ad", "@sadiq_AFG1", "https://t.me/Super_Jinx"):
+            self.assertIn(needle, ui)
+
+    def test_red_glass_no_gold_pink(self):
+        for name in ("home", "wait", "sub", "ui"):
+            txt = jinxpages.get(name).decode().lower()
+            for old in ("#ffe27a", "#f5b921", "#f5006e", "#ff4d9d"):
+                self.assertNotIn(old, txt, f"{name} {old}")
+            self.assertIn("#e50924", txt, name)
+
+    def test_announcement_only_channel(self):
+        import base64
+        nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
+        vals = re.findall(r'add_header Announce "base64:([^"]+)"', nginx)
+        self.assertTrue(vals)
+        for v in vals:
+            self.assertEqual(base64.b64decode(v).decode(), "https://t.me/Super_Jinx")
+
+    def test_ten_configs(self):
+        src = open(os.path.join(ROOT, "bootstrap.py"), encoding="utf-8").read()
+        self.assertIn("/nova/", src); self.assertIn("/titan/", src)
+        self.assertEqual(len(re.findall(r'\("JX-[A-Z]', src)), 7)  # 7 main + 3 Shield = 10
+
+if __name__ == "__main__":
+    unittest.main()
+
+class TestUpgradeHardening(unittest.TestCase):
+    """security/reliability upgrade pass: behavior checks on the real modules"""
+    @classmethod
+    def setUpClass(cls):
+        import json, tempfile
+        cls.tmp = tempfile.mkdtemp()
+        with open(os.path.join(cls.tmp, "paths.json"), "w") as f: json.dump({}, f)
+        os.environ["JINX_DATA"] = cls.tmp
+        os.environ["JINX_RUN"] = cls.tmp
+        for k in ("PUBLIC_DOMAIN", "RAILWAY_PUBLIC_DOMAIN", "RENDER_EXTERNAL_HOSTNAME",
+                  "KOYEB_PUBLIC_DOMAIN", "FLY_PUBLIC_DOMAIN", "FLY_APP_NAME"):
+            os.environ.pop(k, None)
+        import bootstrap, cleanip
+        cls.b, cls.c = bootstrap, cleanip
+
+    def test_learned_domain_never_overwrites_saved(self):
+        b = self.b
+        with open(b.DOMAIN_FILE, "w") as f: f.write("panel.example.com")
+        with open(b.HOST_LOG, "w") as f: f.write("evil.example.net\n")
+        self.assertEqual(b.get_domain(), "panel.example.com")
+        os.remove(b.DOMAIN_FILE)
+        with open(b.HOST_LOG, "w") as f: f.write("fresh.example.org\n")
+        self.assertEqual(b.get_domain(), "fresh.example.org")
+
+    def test_existing_owner_password_never_reset(self):
+        b = self.b
+        calls = []
+        old_tok, old_write = b.owner_token, b.write_password
+        try:
+            b.owner_token = lambda: "tok"                      # owner already exists
+            b.write_password = lambda *a: calls.append(a) or True
+            if os.path.exists(b.MARKER): os.remove(b.MARKER)   # marker lost on existing install
+            b.ensure_owner()
+            self.assertEqual(calls, [])                        # password untouched
+            self.assertTrue(os.path.exists(b.MARKER))
+        finally:
+            b.owner_token, b.write_password = old_tok, old_write
+
+    def test_owner_key_never_logged(self):
+        import io, contextlib
+        b = self.b
+        old = b.temp_key
+        try:
+            b.temp_key = lambda: (_ for _ in ()).throw(AssertionError("must not mint a key for logs"))
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf): b.print_owner_key()
+            self.assertNotIn("OWNER KEY (valid", buf.getvalue())
+        finally:
+            b.temp_key = old
+
+    def test_cleanip_global_quota(self):
+        c = self.c
+        old_domain, old_jobs = c._get_domain, dict(c.JOBS)
+        try:
+            c._get_domain = lambda: "panel.example.com"
+            import time as _t
+            c.JOBS.clear()
+            for i in range(c.MAX_CONCURRENT_JOBS):
+                c.JOBS[str(i)] = {"done": False, "t": _t.time(), "scope": "x"}
+            jid, err = c.start_job("global", "1.1.1.1")
+            self.assertIsNone(jid); self.assertTrue(err)
+        finally:
+            c._get_domain = old_domain; c.JOBS.clear(); c.JOBS.update(old_jobs)
+
+    def test_restore_rejects_traversal_and_devices(self):
+        import io, tarfile
+        b = self.b
+        for name, kind in (("../evil", tarfile.REGTYPE), ("dev0", tarfile.CHRTYPE)):
+            buf = io.BytesIO()
+            with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+                info = tarfile.TarInfo(name); info.type = kind
+                if kind == tarfile.CHRTYPE: info.devmajor, info.devminor = 1, 3
+                data = b"x"; info.size = len(data) if kind == tarfile.REGTYPE else 0
+                tar.addfile(info, io.BytesIO(data) if kind == tarfile.REGTYPE else None)
+                info2 = tarfile.TarInfo("db.sqlite3"); info2.size = 1
+                tar.addfile(info2, io.BytesIO(b"x"))
+            with self.assertRaises(ValueError):
+                b._restore_backup(buf.getvalue())
+
+    def test_nginx_hardening(self):
+        nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
+        self.assertIn("location = /jx-status { return 404; }", nginx)
+        self.assertIn("limit_req zone=jxlogin", nginx)
+        self.assertIn("Strict-Transport-Security", nginx)
+        self.assertIn("X-Content-Type-Options", nginx)
+        self.assertNotIn("client_max_body_size 1m", nginx)   # backup restore must fit
+
+    def test_pinnable_base_image(self):
+        df = open(os.path.join(ROOT, "Dockerfile"), encoding="utf-8").read()
+        self.assertIn("ARG PASARGUARD_TAG=latest", df)
+        self.assertIn("pasarguard/panel:${PASARGUARD_TAG}", df)
