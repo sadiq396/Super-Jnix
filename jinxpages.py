@@ -2606,7 +2606,7 @@ def _patch(name, raw):
       "form input[autocomplete=current-password]')}"
       "function fix(){var p=pw();var own=document.getElementById('jx-eye-own');"
       "if(!p){if(own)own.style.display='none';"
-      "if(document.getElementById('jx-side-brand'))document.documentElement.classList.add('jx-ready');return}"
+      "if(document.getElementById('jx-side-brand'))document.documentElement.classList.remove('jx-early-hide');document.documentElement.classList.add('jx-ready');return}"
       "var form=p.closest('form');if(!form)return;"
       # hide native eyes at any depth, never move/adopt them
       "var n=p;for(var d=0;d<4&&n&&n!==form;d++){n=n.parentNode;if(!n)break;"
@@ -2632,15 +2632,15 @@ def _patch(name, raw):
       "own.style.top=(r.top+r.height/2-13)+'px';"
       "own.style.left=(en()?r.right-30:r.left+4)+'px';"
       "if(document.getElementById('jx-login-brand'))"
-      "document.documentElement.classList.add('jx-ready');}"
+      "document.documentElement.classList.remove('jx-early-hide');document.documentElement.classList.add('jx-ready');}"
       "fix();new MutationObserver(function(){fix()}).observe(document.documentElement,"
       "{childList:true,subtree:true});"
       "document.addEventListener('input',fix,true);"
       "addEventListener('scroll',fix,true);addEventListener('resize',fix);"
       "setInterval(fix,400);"
       # failsafe: never leave a blank page if branding cannot build
-      "setTimeout(function(){document.documentElement.classList.add('jx-ready')},6000);"
-      "}catch(e){document.documentElement.classList.add('jx-ready')}})();"
+      "setTimeout(function(){document.documentElement.classList.remove('jx-early-hide');document.documentElement.classList.add('jx-ready')},1500);"
+      "}catch(e){document.documentElement.classList.remove('jx-early-hide');document.documentElement.classList.add('jx-ready')}})();"
     )
     if name == "ui":
         txt += (";(function(){try{var s=document.createElement('style');"

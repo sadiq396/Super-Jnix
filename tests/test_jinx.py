@@ -204,10 +204,10 @@ class TestPages(unittest.TestCase):
         # early inline script in <head>: mode + hide shell before first paint,
         # on both dashboard and login, with a hard reveal timeout
         self.assertEqual(nginx.count('id="jx-early"'), 2)
-        self.assertEqual(nginx.count("jx-early-hide"), 8)
+        self.assertEqual(nginx.count("jx-early-hide"), 6)
         self.assertIn('localStorage.getItem("jx_mode")', nginx)
-        self.assertEqual(nginx.count("st>=8"), 2)              # stable consecutive checks
-        self.assertEqual(nginx.count("n>240"), 2)              # hard cap: never stuck hidden
+        self.assertEqual(nginx.count("st>=3"), 2)              # stable consecutive checks
+        self.assertEqual(nginx.count("n>30"), 2)              # hard cap: never stuck hidden
         self.assertIn('[class*="community" i]', nginx)         # community box hidden pre-paint
         self.assertIn("li:has(>a[href*=\"github\"])", nginx)
         self.assertIn('[href*="github.com"]', nginx)           # GitHub hidden pre-paint
@@ -257,7 +257,7 @@ class TestPages(unittest.TestCase):
         self.assertEqual(nginx.count('localStorage.getItem("jx_lang")'), 2)  # early, pre-panel
         self.assertIn('__l="fa"', nginx)
         self.assertIn('localStorage.setItem("i18nextLng",__l)', nginx)
-        self.assertIn("jinx-ui.js?v=20261221s", nginx)
+        self.assertIn("jinx-ui.js?v=20261221t", nginx)
         for line in nginx.splitlines():  # no stray single quote inside sub_filter (nginx crash)
             if "sub_filter " in line:
                 self.assertEqual(line.count("'"), 4, line[:80])
@@ -466,7 +466,7 @@ class TestPersistAndPreview(unittest.TestCase):
         self.assertIn("jx-early-hide", ui)  # no original flash on lang reload
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertIn('form button[type="submit"]{background:linear-gradient(135deg,#ed1b35', nginx)
-        self.assertIn("jinx-ui.js?v=20261221s", nginx)
+        self.assertIn("jinx-ui.js?v=20261221t", nginx)
 
     def test_link_preview_own_name_logo(self):
         for name in ("home", "wait", "sub"):
@@ -507,7 +507,7 @@ class TestLiveFix(unittest.TestCase):
         self.assertNotIn("n>90", ui)
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertNotIn("n>90", nginx)
-        self.assertIn("jinx-ui.js?v=20261221s", nginx)
+        self.assertIn("jinx-ui.js?v=20261221t", nginx)
 
 
 class TestDeepFinal(unittest.TestCase):
@@ -521,4 +521,4 @@ class TestDeepFinal(unittest.TestCase):
         # early head: hide until ready + native eye + dots, before paint
         self.assertIn("html:not(.jx-ready) body{opacity:0!important}", nginx)
         self.assertIn(":has(>*>input[autocomplete=current-password])>button", nginx)
-        self.assertIn("jinx-ui.js?v=20261221s", nginx)
+        self.assertIn("jinx-ui.js?v=20261221t", nginx)
