@@ -167,6 +167,21 @@ class TestPages(unittest.TestCase):
         # ui.js must not be stuck in browser cache after an update
         self.assertEqual(jinxpages._ROUTES["/ui.js"][2], "no-cache, must-revalidate")
 
+    def test_responsive_phone_laptop_no_cut_table(self):
+        for name in ("home", "wait", "sub", "ui"):
+            t = jinxpages.get(name).decode()
+            self.assertIn("jx-responsive-final", t, name)
+            self.assertIn("@media(max-width:768px)", t, name)    # phone
+            self.assertIn("@media(min-width:1024px)", t, name)   # laptop
+            self.assertIn("overflow-x:clip!important", t, name)  # nothing half/cut
+            self.assertIn("table{table-layout:fixed!important;width:100%!important}", t, name)
+            self.assertIn("width:min(84vw,300px)!important", t, name)  # sidebar fits phone
+            self.assertIn("min-height:30px!important", t, name)  # compact frames
+            self.assertGreater(t.rindex("jx-responsive-final"), t.rindex("jx-star-kill-final"), name)
+        ui = jinxpages.get("ui").decode()
+        self.assertIn("jx-table-wrap", ui)                       # wide tables scroll in-box
+        self.assertIn("meta[name=viewport]", ui)                 # phone viewport guaranteed
+
 if __name__ == "__main__":
     unittest.main()
 

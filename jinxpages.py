@@ -1725,6 +1725,66 @@ def _patch(name, raw):
         )
     elif "</head>" in txt:
         txt = txt.replace("</head>", "<style id='jx-star-kill-final'>" + _flat_css + "</style></head>", 1)
+    # --- responsive final: phone + laptop, nothing half/cut off ---
+    _resp_css = (
+      "*,*::before,*::after{box-sizing:border-box!important}"
+      "html,body{max-width:100%!important;overflow-x:clip!important}"
+      "img,video,canvas{max-width:100%!important;height:auto}"
+      "main,[role=main],#root,#root>div{min-width:0!important;max-width:100%!important}"
+      ":is(main,[role=main]) :is(div,section,article,header,footer,form,ul,ol,li){min-width:0!important}"
+      "table{width:100%!important;max-width:100%!important}"
+      ".jx-table-wrap{max-width:100%!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch;scrollbar-width:thin}"
+      "pre,code{max-width:100%!important;overflow-x:auto!important}"
+      "input,select,textarea{max-width:100%!important}"
+      # laptop / desktop: roomy but capped, table natural
+      "@media(min-width:1024px){main,[role=main]{padding-inline:20px!important}"
+      "table{table-layout:auto!important}table :is(th,td){padding:8px 10px!important;font-size:13px!important}}"
+      # tablet
+      "@media(max-width:1023px){main,[role=main]{padding-inline:12px!important}"
+      "table{table-layout:fixed!important}table :is(th,td){overflow:hidden!important;text-overflow:ellipsis!important}}"
+      # phone: everything fits the screen width, compact frames
+      "@media(max-width:768px){"
+      "html{font-size:14px!important}"
+      "main,[role=main]{padding:8px!important;width:100%!important}"
+      "header{max-width:100%!important;padding-inline:8px!important}"
+      ":is(aside,[data-sidebar],[data-slot^=sidebar],[class*=sidebar]){width:min(84vw,300px)!important;max-width:84vw!important}"
+      "table{table-layout:fixed!important;width:100%!important}"
+      "table :is(th,td){padding:6px 4px!important;font-size:11.5px!important;line-height:1.35!important;"
+      "white-space:normal!important;overflow:hidden!important;text-overflow:ellipsis!important;word-break:break-word!important}"
+      "table :is(th,td) :is(span,div,p,a){max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important}"
+      "button[role=switch].jx-wifi-switch{width:44px!important;min-width:44px!important;height:24px!important}"
+      "button[role=switch].jx-wifi-switch span{width:20px!important;height:20px!important}"
+      "button,[role=button],a[class*=btn]{min-height:30px!important;padding:5px 9px!important;font-size:12px!important;border-radius:7px!important}"
+      "input:not([type=checkbox]):not([type=radio]),select,textarea{min-height:32px!important;font-size:13px!important;padding:5px 9px!important}"
+      ":is([class*=card],[data-slot=card],[class*=panel]){border-radius:9px!important;max-width:100%!important}"
+      ":is([data-slot=card-header],[data-slot=card-content],[data-slot=card-footer]){padding:9px 10px!important}"
+      "h1{font-size:20px!important}h2{font-size:16px!important}h3{font-size:14px!important}"
+      "[role=dialog],[class*=dialog],[class*=popover],[class*=sheet]{max-width:calc(100vw - 16px)!important;width:auto!important}"
+      "}"
+      "@media(max-width:420px){main,[role=main]{padding:6px!important}"
+      "table :is(th,td){padding:5px 3px!important;font-size:11px!important}"
+      "button,[role=button]{padding:5px 7px!important}}"
+    )
+    if name == "ui":
+        txt += (
+          ";(function(){try{var s=document.createElement('style');s.id='jx-responsive-final';"
+          "s.textContent=" + repr(_resp_css) + ";(document.head||document.documentElement).appendChild(s);"
+          # guarantee a phone viewport even if the panel shell lacks one
+          "if(!document.querySelector('meta[name=viewport]')){var m=document.createElement('meta');"
+          "m.name='viewport';m.content='width=device-width,initial-scale=1,viewport-fit=cover';"
+          "(document.head||document.documentElement).appendChild(m);}"
+          # wide tables scroll inside their own box, never cut by the screen
+          "function wrap(){document.querySelectorAll('table').forEach(function(t){"
+          "var p=t.parentElement;if(!p||p.classList.contains('jx-table-wrap'))return;"
+          "var w=document.createElement('div');w.className='jx-table-wrap';"
+          "p.insertBefore(w,t);w.appendChild(t);});}"
+          "var pend=false;function q(){if(pend)return;pend=true;"
+          "setTimeout(function(){pend=false;wrap()},80)}"
+          "wrap();new MutationObserver(q).observe(document.documentElement,{childList:true,subtree:true});"
+          "}catch(e){}})();"
+        )
+    elif "</head>" in txt:
+        txt = txt.replace("</head>", "<style id='jx-responsive-final'>" + _resp_css + "</style></head>", 1)
     return txt.encode("utf-8")
 
 _CACHE = {}
