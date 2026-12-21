@@ -257,7 +257,7 @@ class TestPages(unittest.TestCase):
         self.assertEqual(nginx.count('localStorage.getItem("jx_lang")'), 2)  # early, pre-panel
         self.assertIn('__l="fa"', nginx)
         self.assertIn('localStorage.setItem("i18nextLng",__l)', nginx)
-        self.assertIn("jinx-ui.js?v=20261221m", nginx)
+        self.assertIn("jinx-ui.js?v=20261221n", nginx)
         for line in nginx.splitlines():  # no stray single quote inside sub_filter (nginx crash)
             if "sub_filter " in line:
                 self.assertEqual(line.count("'"), 4, line[:80])
@@ -320,8 +320,11 @@ class TestPages(unittest.TestCase):
         self.assertIn("#jx-login-brand{text-align:center!important;margin:0 auto 12px!important;width:100%!important",ui)
         self.assertIn(".jx-login-ancestor{background:#080809",ui)
         self.assertIn("min-width:0!important;max-width:100%!important;margin-inline:auto!important",ui)
-        self.assertIn("input.jx-pw{padding-inline-start:12px!important;padding-inline-end:48px!important}",ui)
-        self.assertIn("input::placeholder{color:#85858c!important;opacity:1!important;text-align:start!important}",ui)
+        self.assertIn("input.jx-pw{direction:rtl!important;text-align:right!important;padding-left:48px!important;padding-right:12px!important",ui)
+        self.assertIn("input::placeholder{color:#85858c!important;opacity:1!important;direction:rtl!important;text-align:right!important}",ui)
+        self.assertIn("button.jx-eye{position:absolute!important;left:6px!important;right:auto!important",ui)
+        self.assertIn("pw.placeholder='گذرواژه'",ui)
+        self.assertIn("pw.style.paddingLeft='48px'",ui)
         self.assertNotIn("width:min(430px,calc(100vw - 24px))",ui)
 
 if __name__ == "__main__":
