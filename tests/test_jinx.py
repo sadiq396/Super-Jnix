@@ -259,7 +259,7 @@ class TestPages(unittest.TestCase):
         self.assertEqual(nginx.count('localStorage.getItem("jx_lang")'), 2)  # early, pre-panel
         self.assertIn('l="fa"', nginx)
         self.assertIn('localStorage.getItem("jx_lang")', nginx)
-        self.assertIn("jinx-ui.js?v=20261221z7", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z8", nginx)
         for line in nginx.splitlines():  # no stray single quote inside sub_filter (nginx crash)
             if "sub_filter " in line:
                 self.assertEqual(line.count("'"), 4, line[:80])
@@ -468,7 +468,7 @@ class TestPersistAndPreview(unittest.TestCase):
         self.assertIn("jx-early-hide", ui)  # no original flash on lang reload
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertIn('form button[type="submit"]{background:linear-gradient(135deg,#ed1b35', nginx)
-        self.assertIn("jinx-ui.js?v=20261221z7", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z8", nginx)
 
     def test_link_preview_own_name_logo(self):
         for name in ("home", "wait", "sub"):
@@ -517,7 +517,7 @@ class TestLiveFix(unittest.TestCase):
         self.assertNotIn("n>90", ui)
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertNotIn("n>90", nginx)
-        self.assertIn("jinx-ui.js?v=20261221z7", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z8", nginx)
 
 
 class TestDeepFinal(unittest.TestCase):
@@ -536,7 +536,7 @@ class TestDeepFinal(unittest.TestCase):
         self.assertNotIn("body::after", nginx)  # splash removed
         self.assertNotIn("MutationObserver", nginx)
         self.assertIn(":has(>*>input[autocomplete=current-password])>button", nginx)
-        self.assertIn("jinx-ui.js?v=20261221z7", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z8", nginx)
 
 
 class TestEyeOwnBox(unittest.TestCase):
@@ -550,7 +550,7 @@ class TestEyeOwnBox(unittest.TestCase):
         self.assertIn("function pos(p,own)", ui)
         self.assertIn("visualViewport.addEventListener('resize',rp)", ui)
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
-        self.assertIn("jinx-ui.js?v=20261221z7", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z8", nginx)
 
 class TestFinal2(unittest.TestCase):
     def test_final2(self):
@@ -596,7 +596,7 @@ class TestDashFinal(unittest.TestCase):
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertNotIn("@keyframes jxbar", nginx)
         self.assertEqual(nginx.count('h.classList.add("jx-ready")'), 4)  # ready at once, both locations
-        self.assertIn("jinx-ui.js?v=20261221z7", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z8", nginx)
 
 class TestStableFinal(unittest.TestCase):
     def test_no_jitter_mixed_labels(self):
@@ -608,7 +608,7 @@ class TestStableFinal(unittest.TestCase):
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         # early head syncs i18nextLng from jx_lang before React init
         self.assertEqual(nginx.count('localStorage.setItem("i18nextLng",l)'), 2)
-        self.assertIn("jinx-ui.js?v=20261221z7", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z8", nginx)
 
 class TestNoLionFlash(unittest.TestCase):
     def test_never_reveal_original(self):
@@ -633,7 +633,7 @@ class TestNoSplash(unittest.TestCase):
         self.assertNotIn("body::after", nginx)
         self.assertNotIn("body::before", nginx)
         self.assertNotIn("jxbar", nginx)
-        self.assertIn("jinx-ui.js?v=20261221z7", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z8", nginx)
 
 
 class TestResponsiveAllPages(unittest.TestCase):
@@ -667,3 +667,21 @@ class TestNoLionPrePaintWaitFinal(unittest.TestCase):
         self.assertIn("border-radius:50%!important", wait)
         self.assertIn("html[data-jx-lang=fa] .c .en{display:none!important}", wait)
         self.assertIn("localStorage.setItem('jx_lang','fa')", wait)  # Persian default
+
+
+class TestHomeCirclePersianLionZ8(unittest.TestCase):
+    def test_home_no_logo_in_circle_perfect_circle_persian(self):
+        home = jinxpages.get("home").decode()
+        self.assertIn("jx-wait-final", home)
+        self.assertIn(".stage .core,.stage .core img{display:none!important}", home)
+        self.assertIn(".stage .ring{inset:0!important", home)
+        self.assertIn("aspect-ratio:1/1!important", home)
+        self.assertIn("jx_lang_reset", home)  # stale en reset to fa once
+        wait = jinxpages.get("wait").decode()
+        self.assertIn("jx_lang_reset", wait)
+
+    def test_lion_kill_observer_prepaint(self):
+        nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
+        self.assertEqual(nginx.count('id="jx-lion-kill"'), 2)
+        self.assertIn("jinx-ui.js?v=20261221z8", nginx)
+        self.assertNotIn("$", [l for l in nginx.splitlines() if "jx-lion-kill" in l][0].split("jx-lion-kill")[1].replace("$host",""))

@@ -2958,7 +2958,7 @@ def _patch(name, raw):
     # --- wait final (user 2026-12-21): no logo inside a circle, no
     # crooked circle, clear premium, Persian by default. Logo removed,
     # spinner is one perfect circle, English line only in English mode. ---
-    if name == "wait":
+    if name in ("wait", "home"):
         _wait_css = (
           ".c img{display:none!important}"
           "body{background:#080809!important;background-image:none!important}"
@@ -2974,8 +2974,29 @@ def _patch(name, raw):
           ".c p{color:#a8a8b3!important}"
           "html[data-jx-lang=fa] .c .en{display:none!important}"
           "html[data-jx-lang=en] .c .en{display:block!important}"
+          # home (screenshot 2026-12-21): logo inside the big circle must
+          # go (logo already below it), circle was crooked/elliptical
+          # because responsive layer capped svg width but not height.
+          ".stage{width:min(72vw,280px)!important;height:auto!important;"
+          "aspect-ratio:1/1!important;margin-inline:auto!important;flex:none!important}"
+          ".stage .ring{inset:0!important;top:0!important;left:0!important;"
+          "width:100%!important;height:100%!important;max-width:none!important;"
+          "aspect-ratio:1/1!important;overflow:visible!important}"
+          ".stage #globe{position:absolute!important;inset:0!important;"
+          "width:100%!important;height:100%!important;max-width:none!important}"
+          ".stage .core,.stage .core img{display:none!important}"
+          "@media(min-width:1024px){.stage{width:340px!important}}"
         )
         _wait_js = ("<script id='jx-wait-fa'>(function(){try{"
+          # stale stored 'en' (from panel tests) made home/wait English
+          # and mixed; Persian is default: reset once, reload if needed.
+          # Explicit English toggle afterwards still works (marker set).
+          "if(localStorage.getItem('jx_lang_reset')!=='z8'){"
+          "var was=localStorage.getItem('jx_lang');"
+          "localStorage.setItem('jx_lang_reset','z8');"
+          "localStorage.setItem('jx_lang','fa');"
+          "localStorage.setItem('i18nextLng','fa');"
+          "if(was==='en'){location.reload();return}}"
           "var l=localStorage.getItem('jx_lang');if(l!=='en'){l='fa';"
           "localStorage.setItem('jx_lang','fa')}"
           "var h=document.documentElement;h.lang=l;"
