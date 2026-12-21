@@ -1825,7 +1825,7 @@ def _patch(name, raw):
           "document.documentElement.classList.remove('jx-early-hide');"
           "document.documentElement.classList.add('jx-ready')}"
           "function gate(){if(branded()){reveal();return}setTimeout(gate,150)}"
-          "gate();setTimeout(reveal,5000);"
+          "gate();setTimeout(function(){if(branded())reveal()},5000);"
           "}catch(e){document.documentElement.classList.remove('jx-early-hide')}})();"
         )
 
@@ -2614,7 +2614,7 @@ def _patch(name, raw):
       "form input[autocomplete=current-password]')}"
       "function pos(p,own){if(!p||!own)return;var r=p.getBoundingClientRect();"
       "var vv=window.visualViewport;var vh=vv?vv.height:innerHeight;"
-      "var ok=r.width>80&&r.height>20&&r.bottom>0&&r.top<vh;"
+      "var ok=r.width>80&&r.height>20&&r.bottom>0&&r.top<vh&&document.documentElement.classList.contains('jx-ready');"
       "own.style.setProperty('display',ok?'flex':'none','important');if(!ok)return;"
       "own.style.setProperty('top',(r.top+r.height/2-14)+'px','important');"
       "own.style.setProperty('left',(en()?r.right-34:r.left+6)+'px','important')}"
@@ -2656,7 +2656,7 @@ def _patch(name, raw):
       "document.addEventListener('focusin',rp,true);"
       ""
       # failsafe: never leave a blank page if branding cannot build
-      "setTimeout(function(){document.documentElement.classList.remove('jx-early-hide');document.documentElement.classList.add('jx-ready')},5000);"
+      "setTimeout(function(){if(document.getElementById('jx-login-brand')||document.getElementById('jx-side-brand')){document.documentElement.classList.remove('jx-early-hide');document.documentElement.classList.add('jx-ready')}},5000);"
       "}catch(e){document.documentElement.classList.remove('jx-early-hide');document.documentElement.classList.add('jx-ready')}})();"
     )
     if name == "ui":
