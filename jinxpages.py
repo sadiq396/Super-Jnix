@@ -2813,6 +2813,78 @@ def _patch(name, raw):
                 ";(document.head||document.documentElement).appendChild(s);}catch(e){}})();"
                 + _dash_js)
 
+    # --- stable final (live phone 2026-12-21 15:43): login text/buttons
+    # shaking + mixed fa/en labels (Display settings/Username/Password in
+    # English, ورود/کلید عبور/دسترسی مالک in Persian). Causes: (1) React
+    # reads i18nextLng at init while our layers read jx_lang and the two
+    # disagreed (early head now syncs them before React); (2) a dozen
+    # MutationObserver layers rewriting text/styles/dir every 120-250ms
+    # and fighting each other + jx-ready opacity flips + Tailwind
+    # transitions = visible jitter on a weak phone. Fix: one authoritative
+    # label pass (all login labels, both directions, write-only-if-changed),
+    # transitions/animations off on login, fixed reserved heights so
+    # nothing shifts, jx-ready one-way once branded (original headings/
+    # footer already CSS-hidden, so no PasarGuard flash returns). ---
+    if name == "ui":
+        _stable_css = (
+          "body:has(form input[type=password]):not(:has([data-sidebar=sidebar]))"
+          " :is(form,form *,#jx-login-brand,#jx-login-brand *,#jx-login-foot,"
+          "#jx-login-foot *,.jx-pref,.jx-pref *)"
+          "{transition:none!important;animation:none!important}"
+          "#jx-login-brand{min-height:118px!important}"
+          "#jx-login-brand img{width:56px!important;height:56px!important;flex:none!important}"
+          "#jx-login-brand h1{min-height:34px!important;line-height:1.25!important}"
+          "#jx-login-brand p{min-height:16px!important;line-height:1.3!important}"
+          ".jx-pref-btn{height:38px!important;min-height:38px!important}"
+          "body:has(#jx-login-brand) form input{height:48px!important;min-height:48px!important}"
+          "body:has(#jx-login-brand) form button:not(.jx-eye)"
+          "{height:46px!important;min-height:46px!important}"
+          "#jx-login-foot{min-height:40px!important}"
+          "body:has(.jx-pref-menu:not([hidden])) #jx-eye-own{display:none!important}"
+        )
+        _stable_js = (
+          "(function(){try{"
+          "function lang(){try{return localStorage.getItem('jx_lang')==='en'?'en':'fa'}catch(e){return 'fa'}}"
+          "var FA={'Login':'ورود','Use a passkey':'استفاده از کلید عبور',"
+          "'Owner access':'دسترسی مالک','Display settings':'تنظیمات نمایش'};"
+          "var EN={'ورود':'Login','استفاده از کلید عبور':'Use a passkey',"
+          "'دسترسی مالک':'Owner access','تنظیمات نمایش':'Display settings'};"
+          "function fix(){var l=lang(),h=document.documentElement;"
+          "try{['i18nextLng','language','lang'].forEach(function(k){"
+          "if(localStorage.getItem(k)!==l)localStorage.setItem(k,l)})}catch(e){}"
+          "if(h.lang!==l)h.lang=l;var d=l==='fa'?'rtl':'ltr';if(h.dir!==d)h.dir=d;"
+          "var pw=document.querySelector('form input[type=password],"
+          "form input[autocomplete=current-password]');"
+          "if(!pw||document.querySelector('[data-sidebar=sidebar]'))return;"
+          "var map=l==='en'?EN:FA;"
+          "document.querySelectorAll('form button,.jx-pref-btn').forEach(function(b){"
+          "var w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT),n;"
+          "while(n=w.nextNode()){var v=(n.nodeValue||'').trim();"
+          "if(map[v])n.nodeValue=n.nodeValue.replace(v,map[v])}});"
+          "var form=pw.closest('form');"
+          "if(form)form.querySelectorAll('input[placeholder]').forEach(function(i){"
+          "var v=i.placeholder,t=null;"
+          "if(/username|نام کاربری/i.test(v))t=l==='en'?'Username':'نام کاربری';"
+          "else if(/password|گذرواژه|رمز عبور/i.test(v))t=l==='en'?'Password':'گذرواژه';"
+          "if(t&&v!==t)i.placeholder=t});"
+          "document.querySelectorAll('p,span,div,a').forEach(function(e){"
+          "if(e.children.length||e.closest('#jx-login-brand,#jx-login-foot,form,.jx-pref'))return;"
+          "if(/PasarGuard/.test(e.textContent||''))"
+          "e.style.setProperty('display','none','important')});"
+          "if(document.getElementById('jx-login-brand')&&"
+          "!h.classList.contains('jx-ready'))h.classList.add('jx-ready');"
+          "h.classList.remove('jx-early-hide');}"
+          "fix();var sp=false;function sq(){if(sp)return;sp=true;"
+          "setTimeout(function(){sp=false;fix()},300)}"
+          "new MutationObserver(sq).observe(document.documentElement,"
+          "{childList:true,subtree:true});"
+          "}catch(e){}})();"
+        )
+        txt += (";(function(){try{var s=document.createElement('style');"
+                "s.id='jx-stable-final';s.textContent=" + repr(_stable_css) +
+                ";(document.head||document.documentElement).appendChild(s);}catch(e){}})();"
+                + _stable_js)
+
     # --- fast start: never sit on the spinner. Wait page polls the panel
     # every 600ms and reloads the moment it answers (was fixed 5s reload);
     # home polls readiness fast and enters at once when ready. ---

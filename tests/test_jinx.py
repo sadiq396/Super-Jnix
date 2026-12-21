@@ -259,7 +259,7 @@ class TestPages(unittest.TestCase):
         self.assertEqual(nginx.count('localStorage.getItem("jx_lang")'), 2)  # early, pre-panel
         self.assertIn('l="fa"', nginx)
         self.assertIn('localStorage.getItem("jx_lang")', nginx)
-        self.assertIn("jinx-ui.js?v=20261221z2", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z3", nginx)
         for line in nginx.splitlines():  # no stray single quote inside sub_filter (nginx crash)
             if "sub_filter " in line:
                 self.assertEqual(line.count("'"), 4, line[:80])
@@ -468,7 +468,7 @@ class TestPersistAndPreview(unittest.TestCase):
         self.assertIn("jx-early-hide", ui)  # no original flash on lang reload
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertIn('form button[type="submit"]{background:linear-gradient(135deg,#ed1b35', nginx)
-        self.assertIn("jinx-ui.js?v=20261221z2", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z3", nginx)
 
     def test_link_preview_own_name_logo(self):
         for name in ("home", "wait", "sub"):
@@ -517,7 +517,7 @@ class TestLiveFix(unittest.TestCase):
         self.assertNotIn("n>90", ui)
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertNotIn("n>90", nginx)
-        self.assertIn("jinx-ui.js?v=20261221z2", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z3", nginx)
 
 
 class TestDeepFinal(unittest.TestCase):
@@ -536,7 +536,7 @@ class TestDeepFinal(unittest.TestCase):
         self.assertIn("body::after", nginx)
         self.assertNotIn("MutationObserver", nginx)
         self.assertIn(":has(>*>input[autocomplete=current-password])>button", nginx)
-        self.assertIn("jinx-ui.js?v=20261221z2", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z3", nginx)
 
 
 class TestEyeOwnBox(unittest.TestCase):
@@ -550,7 +550,7 @@ class TestEyeOwnBox(unittest.TestCase):
         self.assertIn("function pos(p,own)", ui)
         self.assertIn("visualViewport.addEventListener('resize',rp)", ui)
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
-        self.assertIn("jinx-ui.js?v=20261221z2", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z3", nginx)
 
 class TestFinal2(unittest.TestCase):
     def test_final2(self):
@@ -596,4 +596,16 @@ class TestDashFinal(unittest.TestCase):
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertIn("@keyframes jxbar", nginx)
         self.assertEqual(nginx.count("data-sidebar=sidebar],[data-slot=sidebar],aside"), 2)
-        self.assertIn("jinx-ui.js?v=20261221z2", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z3", nginx)
+
+class TestStableFinal(unittest.TestCase):
+    def test_no_jitter_mixed_labels(self):
+        ui = jinxpages.get("ui").decode()
+        self.assertIn("jx-stable-final", ui)
+        self.assertIn("transition:none!important;animation:none!important", ui)
+        self.assertIn("'Use a passkey':'استفاده از کلید عبور'", ui)
+        self.assertIn("'دسترسی مالک':'Owner access'", ui)
+        nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
+        # early head syncs i18nextLng from jx_lang before React init
+        self.assertEqual(nginx.count('localStorage.setItem("i18nextLng",l)'), 2)
+        self.assertIn("jinx-ui.js?v=20261221z3", nginx)
