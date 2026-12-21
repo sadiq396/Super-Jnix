@@ -2453,6 +2453,7 @@ def _patch(name, raw):
           "if(t.hasAttribute('data-jx-lang-btn')){var l=t.getAttribute('data-jx-lang-btn');"
           "if(l!==lang()){ls('jx_lang',l);apply();"
           "document.documentElement.classList.add('jx-early-hide');"
+          "document.documentElement.classList.remove('jx-ready');"
           "setTimeout(function(){location.reload()},60);}}},true);"
           "}catch(e){}})();"
         )
@@ -2714,6 +2715,9 @@ def _patch(name, raw):
       "var menu=document.querySelector('.jx-pref-menu:not([hidden])');"
       "var eye=document.getElementById('jx-eye-own');"
       "if(eye&&menu)eye.style.setProperty('display','none','important');"
+      "else if(eye&&document.querySelector('form input[type=password],form input[autocomplete=current-password]'))"
+      "{eye.style.setProperty('display','flex','important');"
+      "window.dispatchEvent(new Event('resize'))}"
       "[['property','og:image'],['name','twitter:image']].forEach(function(a){"
       "var m=document.querySelector('meta['+a[0]+'=\"'+a[1]+'\"]');"
       "var abs=location.origin+'/jinx-logo.jpg';"

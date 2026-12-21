@@ -307,6 +307,28 @@ def owner_token():
         if line.strip() == "NOOWNER": return None
     raise RuntimeError(f"token failed: {(out.stdout + out.stderr)[-400:]}")
 
+
+OWNER_USER_PY = """
+import asyncio
+from app.db.base import GetDB
+from app.db.crud.admin import get_owner
+async def main():
+    async with GetDB() as db:
+        o = await get_owner(db)
+        print("USER=" + (o.username if o else ""))
+asyncio.run(main())
+"""
+
+def owner_username():
+    try:
+        out = subprocess.run([sys.executable, "-c", OWNER_USER_PY], cwd="/code",
+                             capture_output=True, text=True, timeout=60)
+        for line in out.stdout.splitlines():
+            if line.startswith("USER="): return line[5:].strip()
+    except Exception as e:
+        log("owner username check failed:", e)
+    return ""
+
 MARKER = f"{DATA}/.owner_initialized"
 RESELLER_MARKER = f"{DATA}/.reseller_initialized"
 
@@ -319,13 +341,25 @@ def ensure_owner():
         if code not in (200, 201, 409): log(f"owner create failed {code}: {res}")
         fresh = code in (200, 201)     # owner created right now = truly first boot
         if fresh and os.path.exists(MARKER): os.remove(MARKER)
-    if not os.path.exists(MARKER):
-        if fresh:
-            if write_password("owner", USER, PASS):
-                open(MARKER, "w").write(str(int(time.time())))
-                log("owner ready:", USER, "/", PASS, "(first boot only - change it now)")
+    # jinxowner = bootstrap temp account: init never finished, even if an
+    # older boot already wrote the marker. Always finish it to Admin/Admin.
+    if not os.path.exists(MARKER) or owner_username() == "jinxowner":
+        # Init never completed (fresh owner, or an earlier boot created the
+        # owner with the temporary strong password and died before writing
+        # Admin/Admin — then Admin/Admin login failed forever). Only reset
+        # when the owner is still the bootstrap account (jinxowner/Admin);
+        # a renamed owner is the user's own and is never touched.
+        uname = owner_username()
+        if fresh or uname in ("jinxowner", USER):
+            for _ in range(3):
+                if write_password("owner", USER, PASS) and _login_works(USER, PASS):
+                    open(MARKER, "w").write(str(int(time.time())))
+                    log("owner ready:", USER, "/", PASS, "(first boot only - change it now)")
+                    break
+                time.sleep(2)
+            else:
+                log("owner Admin/Admin write NOT verified; will retry next boot")
         else:
-            # existing install whose marker was lost: NEVER reset the owner's password
             open(MARKER, "w").write(str(int(time.time())))
             log("existing owner kept as-is (password untouched)")
 
