@@ -29,6 +29,14 @@ class TestPages(unittest.TestCase):
                 self.assertNotIn(old, txt, f"{name} {old}")
             self.assertIn("#e50924", txt, name)
 
+    def test_final_smoked_glass_everywhere(self):
+        for name in ("home", "wait", "sub", "ui"):
+            txt = jinxpages.get(name).decode()
+            self.assertIn("jx-final-glass", txt, name)
+            self.assertIn("blur(22px) saturate(1.6)", txt, name)
+            if name in ("sub", "ui"):
+                self.assertIn("https://t.me/Super_Jinx", txt, name)
+
     def test_announcement_only_channel(self):
         import base64
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
