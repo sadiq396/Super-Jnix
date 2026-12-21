@@ -1831,7 +1831,7 @@ def _patch(name, raw):
           "st=branded()?st+1:0;"
           "var t=document.body?(document.body.textContent||''):'';"
           "var clean=!/star|github|pasarguard|پاسارگارد/i.test(t);"
-          "if(st>=8||(n>90&&clean&&document.querySelector('aside,nav,form'))||n>140){clearInterval(iv);"
+          "if(st>=8||n>240){clearInterval(iv);"
           "if(window.__jxReveal)window.__jxReveal();"
           "document.documentElement.classList.remove('jx-early-hide')}},50);"
           "}catch(e){document.documentElement.classList.remove('jx-early-hide')}})();"
@@ -2242,7 +2242,7 @@ def _patch(name, raw):
           "var p=brand.querySelector('p');if(p){p.textContent='ᵛ¹.⁰';p.setAttribute('dir','ltr');}"
           "var pw=form.querySelector('input[type=password],input[autocomplete=current-password]');"
           "if(pw){pw.classList.add('jx-pw');pw.setAttribute('dir','rtl');"
-          "if(!pw.placeholder||/password/i.test(pw.placeholder))pw.placeholder='گذرواژه';"
+          "var _en=false;try{_en=localStorage.getItem('jx_lang')==='en'}catch(e){}""if(!pw.placeholder||/password|گذرواژه/i.test(pw.placeholder))pw.placeholder=_en?'Password':'گذرواژه';"
           "pw.style.setProperty('padding','9px 12px 9px 38px','important');pw.style.setProperty('direction','rtl','important');pw.style.setProperty('text-align','right','important');var wrap=pw.parentNode;"
           "if(wrap)wrap.style.position='relative';"
           "var eyes=[];form.querySelectorAll('button').forEach(function(b){"
@@ -2462,6 +2462,101 @@ def _patch(name, raw):
           "setTimeout(function(){location.reload()},60);}}},true);"
           "}catch(e){}})();"
         )
+
+    # --- livefix final (live ce9a8d2): second centre eye while typing
+    # (native "Show password" button caught by form button{width:100%}
+    # and not svg:only-child, so the hide rule missed it), invisible
+    # password dots, Persian placeholder/display button in English mode,
+    # brief original-form flash. CSS hides the native eye before paint;
+    # JS removes extras synchronously on mutation/input, forces dot
+    # colour, and localises placeholder + display button by jx_lang. ---
+    _live_css = (
+      "form button[aria-label*='password' i]:not(.jx-eye),"
+      "form button[aria-label*='show' i]:not(.jx-eye),"
+      "form button[aria-label*='hide' i]:not(.jx-eye),"
+      "form button[title*='password' i]:not(.jx-eye),"
+      "form button[aria-label*='نمایش']:not(.jx-eye),"
+      "form button[aria-label*='پنهان']:not(.jx-eye),"
+      "form :has(>input[type=password])>button:not(.jx-eye),"
+      "form :has(>input[autocomplete=current-password])>button:not(.jx-eye)"
+      "{display:none!important}"
+      "form input[type=password],form input[autocomplete=current-password]"
+      "{color:#f5f5f6!important;-webkit-text-fill-color:#f5f5f6!important;"
+      "caret-color:#f5f5f6!important}"
+      "html.jx-light form input[type=password],"
+      "html.jx-light form input[autocomplete=current-password]"
+      "{color:#141416!important;-webkit-text-fill-color:#141416!important;"
+      "caret-color:#141416!important}"
+      "html[lang=en] body:has(#jx-login-brand) form input.jx-pw"
+      "{direction:ltr!important;text-align:left!important;padding:9px 38px 9px 12px!important}"
+      "html[lang=en] body:has(#jx-login-brand) form input::placeholder"
+      "{direction:ltr!important;text-align:left!important}"
+      "html[lang=en] body:has(#jx-login-brand) form button.jx-eye"
+      "{left:auto!important;right:2px!important}"
+    )
+    _live_js = (
+      "(function(){try{"
+      "function en(){try{return localStorage.getItem('jx_lang')==='en'}catch(e){return false}}"
+      "function fix(){var isEn=en();"
+      "document.querySelectorAll('.jx-pref-btn').forEach(function(b){"
+      "var t=isEn?'Display settings':'تنظیمات نمایش';if(b.textContent!==t)b.textContent=t});"
+      "document.querySelectorAll('.jx-pref-menu button').forEach(function(b){"
+      "var v=(b.textContent||'').trim();"
+      "var m=isEn?{'تاریک':'Dark','روشن':'Light'}:{'Dark':'تاریک','Light':'روشن'};"
+      "if(m[v])b.textContent=m[v]});"
+      "var pw=document.querySelector('form input[type=password],form input[autocomplete=current-password]');"
+      "if(!pw)return;var form=pw.closest('form');if(!form)return;"
+      "pw.classList.add('jx-pw');"
+      "var ph=isEn?'Password':'گذرواژه';if(pw.placeholder!==ph)pw.placeholder=ph;pw.setAttribute('dir',isEn?'ltr':'rtl');"
+      "pw.style.setProperty('direction',isEn?'ltr':'rtl','important');"
+      "pw.style.setProperty('text-align',isEn?'left':'right','important');"
+      "pw.style.setProperty('padding',isEn?'9px 38px 9px 12px':'9px 12px 9px 38px','important');"
+      "var light=document.documentElement.classList.contains('jx-light');"
+      "var col=light?'#141416':'#f5f5f6';"
+      "pw.style.setProperty('color',col,'important');"
+      "pw.style.setProperty('-webkit-text-fill-color',col,'important');"
+      "pw.style.setProperty('caret-color',col,'important');"
+      "form.querySelectorAll('input[placeholder]').forEach(function(i){"
+      "if(i===pw)return;var v=i.placeholder;"
+      "if(isEn&&(v==='نام کاربری'))i.placeholder='Username';"
+      "if(!isEn&&(v==='Username'))i.placeholder='نام کاربری'});"
+      "var wrap=pw.parentNode;if(wrap)wrap.style.position='relative';"
+      "var eyes=[];form.querySelectorAll('button').forEach(function(b){"
+      "var a=((b.getAttribute('aria-label')||'')+' '+(b.getAttribute('title')||'')).toLowerCase();"
+      "if(b.classList.contains('jx-eye')||/show|hide|password|نمایش|پنهان/.test(a)||"
+      "(wrap&&b.parentNode===wrap&&b.type!=='submit'))eyes.push(b)});"
+      "eyes.sort(function(x,y){return (y.classList.contains('jx-eye')?1:0)-"
+      "(x.classList.contains('jx-eye')?1:0)});"
+      "eyes.forEach(function(b,i){if(i===0){b.classList.add('jx-eye');"
+      "var al=isEn?'Show password':'نمایش رمز';if(b.getAttribute('aria-label')!==al)b.setAttribute('aria-label',al);"
+      "b.style.setProperty('position','absolute','important');"
+      "b.style.setProperty(isEn?'right':'left','2px','important');"
+      "b.style.setProperty(isEn?'left':'right','auto','important');"
+      "b.style.setProperty('top','50%','important');"
+      "b.style.setProperty('transform','translateY(-50%)','important');"
+      "b.style.setProperty('width','26px','important');"
+      "b.style.setProperty('height','26px','important');"
+      "b.style.setProperty('min-height','26px','important');"
+      "b.style.setProperty('padding','0','important');"
+      "b.style.setProperty('background','transparent','important');"
+      "b.style.setProperty('border','0','important');"
+      "if(wrap&&b.parentNode!==wrap)wrap.appendChild(b)}else b.remove()});}"
+      "fix();"
+      "new MutationObserver(function(){fix()}).observe(document.documentElement,"
+      "{childList:true,subtree:true});"
+      "document.addEventListener('input',function(){fix()},true);"
+      "setInterval(fix,500);"
+      "}catch(e){}})();"
+    )
+    if name == "ui":
+        txt += (";(function(){try{var s=document.createElement('style');"
+                "s.id='jx-livefix-final';s.textContent=" + repr(_live_css) +
+                ";(document.head||document.documentElement).appendChild(s);}catch(e){}})();"
+                + _live_js)
+    elif "</body>" in txt:
+        txt = txt.replace("</body>",
+                          "<style id='jx-livefix-final'>" + _live_css + "</style>"
+                          "<script>" + _live_js + "</script></body>", 1)
 
     # --- fast start: never sit on the spinner. Wait page polls the panel
     # every 600ms and reloads the moment it answers (was fixed 5s reload);
