@@ -2264,6 +2264,72 @@ def _patch(name, raw):
     elif "</head>" in txt:
         txt = txt.replace("</head>", "<style id='jx-fine-system'>" + _fine_css + "</style></head>", 1)
 
+
+    # --- display settings: exactly ONE button; tap opens a bar with
+    # dark/light + fa/en (like main panel/self). No separate top pills. ---
+    _disp_css = (
+      ".jx-bar{position:fixed!important;top:max(10px,env(safe-area-inset-top))!important;"
+      "inset-inline-end:12px!important;z-index:9999!important;display:block!important;direction:rtl!important}"
+      ".jx-bar .jx-seg{display:none!important}"
+      ".jx-pref{position:relative!important}"
+      ".jx-pref-btn{height:36px!important;min-height:36px!important;padding:7px 14px!important;"
+      "border-radius:9px!important;background:#121214!important;color:#f5f5f6!important;"
+      "border:1px solid #333338!important;font:inherit!important;font-size:12.5px!important;"
+      "font-weight:800!important;cursor:pointer!important;white-space:nowrap!important}"
+      ".jx-pref-menu{position:absolute!important;top:42px!important;inset-inline-start:0!important;"
+      "z-index:9999!important;display:flex!important;flex-direction:column!important;gap:6px!important;"
+      "padding:8px!important;background:rgba(16,16,18,.97)!important;border:1px solid #333338!important;"
+      "border-radius:10px!important;box-shadow:0 18px 40px rgba(0,0,0,.7)!important}"
+      ".jx-pref-menu[hidden]{display:none!important}"
+      ".jx-pref-menu .jx-seg{display:inline-flex!important;gap:3px!important;padding:3px!important;"
+      "border-radius:9px!important;background:#0b0b0c!important;border:1px solid #2c2c30!important}"
+      ".jx-pref-menu .jx-seg button{height:32px!important;padding:0 14px!important;border:0!important;"
+      "border-radius:7px!important;background:transparent!important;color:#c9c9d1!important;"
+      "font:inherit!important;font-size:12.5px!important;font-weight:800!important;cursor:pointer!important;white-space:nowrap!important}"
+      ".jx-pref-menu .jx-seg button.on-gold,.jx-pref-menu .jx-seg button.on-pink{"
+      "background:linear-gradient(135deg,#ed1b35,#b80720)!important;color:#fff!important}"
+      "html.jx-light .jx-pref-btn{background:#fff!important;color:#111!important;border-color:#d4d4d8!important}"
+      "html.jx-light .jx-pref-menu{background:#fff!important;border-color:#d4d4d8!important}"
+      "html.jx-light .jx-pref-menu .jx-seg{background:#f4f4f5!important;border-color:#e2e2e6!important}"
+      "html.jx-light .jx-pref-menu .jx-seg button{color:#3f3f46!important}"
+    )
+    _disp_js = (
+      "(function(){try{"
+      "function build(){"
+      # static pages: turn separate pills into one button + hidden bar
+      "document.querySelectorAll('.jx-bar').forEach(function(bar){"
+      "if(bar.dataset.jxDisp)return;bar.dataset.jxDisp='1';bar.classList.add('jx-pref');"
+      "var menu=document.createElement('div');menu.className='jx-pref-menu';menu.hidden=true;"
+      "bar.querySelectorAll(':scope > .jx-seg').forEach(function(seg){menu.appendChild(seg)});"
+      "var btn=document.createElement('button');btn.type='button';btn.className='jx-pref-btn';"
+      "btn.textContent='تنظیمات نمایش';btn.setAttribute('aria-haspopup','true');"
+      "btn.setAttribute('aria-expanded','false');"
+      "bar.insertBefore(btn,bar.firstChild);bar.appendChild(menu);"
+      "btn.addEventListener('click',function(e){e.stopPropagation();"
+      "menu.hidden=!menu.hidden;btn.setAttribute('aria-expanded',String(!menu.hidden))});"
+      "document.addEventListener('click',function(e){if(!bar.contains(e.target)){"
+      "menu.hidden=true;btn.setAttribute('aria-expanded','false')}});});"
+      # panel/login: exactly one display-settings button, menu starts hidden
+      "var prefs=document.querySelectorAll('.jx-pref');"
+      "prefs.forEach(function(pr,i){if(i>0){pr.remove();return}"
+      "var m=pr.querySelector('.jx-pref-menu');if(m&&!pr.dataset.jxDisp){m.hidden=true;pr.dataset.jxDisp='1'}});"
+      "}"
+      "build();var pend=false;"
+      "new MutationObserver(function(){if(pend)return;pend=true;"
+      "setTimeout(function(){pend=false;build()},60)})"
+      ".observe(document.documentElement,{childList:true,subtree:true});"
+      "}catch(e){}})();"
+    )
+    if name == "ui":
+        txt += (";(function(){try{var s=document.createElement('style');"
+                "s.id='jx-display-one';s.textContent=" + repr(_disp_css) +
+                ";(document.head||document.documentElement).appendChild(s);}catch(e){}})();"
+                + _disp_js)
+    elif "</body>" in txt:
+        txt = txt.replace("</body>",
+                          "<style id='jx-display-one'>" + _disp_css + "</style>"
+                          "<script>" + _disp_js + "</script></body>", 1)
+
     return txt.encode("utf-8")
 
 _CACHE = {}

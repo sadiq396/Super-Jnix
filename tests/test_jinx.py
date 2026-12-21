@@ -257,7 +257,7 @@ class TestPages(unittest.TestCase):
         self.assertEqual(nginx.count('localStorage.getItem("jx_lang")'), 2)  # early, pre-panel
         self.assertIn('__l="fa"', nginx)
         self.assertIn('localStorage.setItem("i18nextLng",__l)', nginx)
-        self.assertIn("jinx-ui.js?v=20261221o", nginx)
+        self.assertIn("jinx-ui.js?v=20261221p", nginx)
         for line in nginx.splitlines():  # no stray single quote inside sub_filter (nginx crash)
             if "sub_filter " in line:
                 self.assertEqual(line.count("'"), 4, line[:80])
@@ -423,3 +423,15 @@ class TestUpgradeHardening(unittest.TestCase):
         df = open(os.path.join(ROOT, "Dockerfile"), encoding="utf-8").read()
         self.assertIn("ARG PASARGUARD_TAG=latest", df)
         self.assertIn("pasarguard/panel:${PASARGUARD_TAG}", df)
+
+
+    def test_display_settings_one_button(self):
+        # exactly one button; tap opens bar dark/light + fa/en; no top pills
+        for name in ("home", "wait", "sub", "ui"):
+            t = jinxpages.get(name).decode()
+            self.assertIn("jx-display-one", t, name)
+            self.assertIn(".jx-bar .jx-seg{display:none!important}", t, name)
+            self.assertIn("menu.hidden=true", t, name)
+            self.assertIn("تنظیمات نمایش", t, name)
+        ui = jinxpages.get("ui").decode()
+        self.assertIn("prefs.forEach", ui)  # duplicates removed, one kept
