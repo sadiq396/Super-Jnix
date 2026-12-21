@@ -1318,7 +1318,9 @@ def _patch(name, raw):
                  lambda m: m.group(1) + _TG_SVG, txt)
     # no duplicate support text (login footer + home/sub footers)
     txt = txt.replace('همکاری سوپر جینکس با محمدصادق افغان<br>پشتیبانی اصلی سوپر جینکس: ',
-                      'همکاری سوپر جینکس با محمدصادق افغان<br>')
+                      'همکاری سـوپـر جـینکـس با محمدصادق افغان<br>')
+    txt = txt.replace('همکاری سـوپـر جـینکـس با محمدصادق افغان<br>پشتیبانی اصلی سـوپـر جـینکـس: ',
+                      'همکاری سـوپـر جـینکـس با محمدصادق افغان<br>')
     txt = txt.replace('Super JinX in collaboration with Mohammad Sadiq Afghan<br>Main support: ',
                       'Super JinX in collaboration with Mohammad Sadiq Afghan<br>')
     if name == "wait":
@@ -1342,7 +1344,7 @@ def _patch(name, raw):
       "html:not(.jx-light) button[type=submit],html:not(.jx-light) .jx-login-form button[type=submit]{background:linear-gradient(180deg,#f4f4f5,#d4d4d8)!important;border:1px solid #fff!important;color:#09090b!important}"
       "html:not(.jx-light) input,html:not(.jx-light) select,html:not(.jx-light) textarea{background:#101012!important;border:1px solid #2e2e33!important;border-radius:8px!important;color:#f4f4f5!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)!important}"
       "html:not(.jx-light) input:focus,html:not(.jx-light) select:focus,html:not(.jx-light) textarea:focus{outline:none!important;border-color:#5a5a62!important;box-shadow:0 0 0 3px rgba(255,255,255,.08)!important}"
-      "img[alt='سـوپـرجـیـنکس']{width:36px!important;height:36px!important;max-width:36px!important;object-fit:cover!important;border-radius:9px!important;border:1px solid #3a3a40!important;background:#000!important;flex:none!important}"
+      "img[alt='سـوپـر جـینکـس']{width:36px!important;height:36px!important;max-width:36px!important;object-fit:cover!important;border-radius:9px!important;border:1px solid #3a3a40!important;background:#000!important;flex:none!important}"
       "#jx-login-brand img{width:44px!important;height:44px!important;max-width:44px!important;border-radius:11px!important}"
       "a[href*='github.com'],a[href*='github.io']{display:none!important}"
       ".jx-pref-btn{background:#19191c!important;border:1px solid #333338!important;color:#f4f4f5!important}"
@@ -1376,7 +1378,7 @@ def _patch(name, raw):
                "document.head.appendChild(s);"
                "function clean(){var f=document.getElementById('jx-login-foot');"
                "if(f&&f.dataset.jxClean!=='1'){f.dataset.jxClean='1';"
-               "f.innerHTML=f.innerHTML.replace(/پشتیبانی اصلی سوپر جینکس:\\s*/g,'');}"
+               "f.innerHTML=f.innerHTML.replace(/پشتیبانی اصلی (?:سوپر جینکس|سـوپـر جـینکـس):\\s*/g,'');}"
                "var pw=document.querySelector('form input[type=password]');"
                "if(pw){var eyes=pw.parentNode.querySelectorAll('button');"
                "for(var i=1;i<eyes.length;i++)eyes[i].style.display='none';}}"
@@ -1462,7 +1464,7 @@ def _patch(name, raw):
           "s.textContent=" + repr(_login_css) + ";document.head.appendChild(s);"
           "var FOOT=" + repr(_foot) + ";"
           "function fix(){var b=document.getElementById('jx-login-brand');if(!b)return;"
-          "var h=b.querySelector('h1');if(h&&h.textContent!=='سـوپـرجـیـنکس')h.textContent='سـوپـرجـیـنکس';"
+          "var h=b.querySelector('h1');if(h&&h.textContent!=='سـوپـر جـینکـس')h.textContent='سـوپـر جـینکـس';"
           "var p=b.querySelector('p');if(p&&p.textContent!=='ᵛ¹.⁰')p.textContent='ᵛ¹.⁰';"
           "var f=document.getElementById('jx-login-foot');"
           "if(f&&f.dataset.jxFinal!=='1'){f.dataset.jxFinal='1';f.innerHTML=FOOT;}"
@@ -1568,7 +1570,7 @@ def _patch(name, raw):
       "html:not(.jx-light) input[type=checkbox],html:not(.jx-light) input[type=radio]{accent-color:#b8071b!important;width:16px!important;height:16px!important;opacity:.85}"
       "html:not(.jx-light) button[role=switch].jx-wifi-switch{width:52px!important;height:28px!important;min-width:52px!important}"
       "html:not(.jx-light) button[role=switch].jx-wifi-switch span{width:24px!important;height:24px!important;background:linear-gradient(180deg,#e8e8ea,#c9c9cf)!important}"
-      "img[alt='سـوپـرجـیـنکس']{box-shadow:0 0 0 1px #3a3a40,0 8px 20px -10px rgba(229,9,36,.65)!important}"
+      "img[alt='سـوپـر جـینکـس']{box-shadow:0 0 0 1px #3a3a40,0 8px 20px -10px rgba(229,9,36,.65)!important}"
       "html:not(.jx-light) a{color:#ff4358!important}"
       "html:not(.jx-light) aside a,html:not(.jx-light) nav a,html:not(.jx-light) #jx-login-foot a{color:#e4e4e7!important}"
     )
@@ -1578,7 +1580,7 @@ def _patch(name, raw):
                 "function fix(){var els=document.querySelectorAll('span,div,a,p,h1,h2');"
                 "for(var i=0;i<els.length;i++){var e=els[i];"
                 "if(e.children.length===0&&e.textContent&&e.textContent.indexOf('سوپرچینکس')>=0)"
-                "e.textContent=e.textContent.replace(/سوپرچینکس/g,'سـوپـرجـیـنکس');}}"
+                "e.textContent=e.textContent.replace(/سوپرچینکس/g,'سـوپـر جـینکـس');}}"
                 "fix();new MutationObserver(function(){if(window.__jxQ4)return;window.__jxQ4=1;setTimeout(function(){window.__jxQ4=0;fix()},300)}).observe(document.body,{childList:true,subtree:true});"
                 "}catch(e){}})();")
     elif "</head>" in txt:
@@ -1854,7 +1856,7 @@ def _patch(name, raw):
           "hits.forEach(function(n){var e=n.parentElement;if(!e)return;"
           "var v=(n.nodeValue||'').trim();"
           "if(/pasarguard|پاسارگارد/i.test(v)&&!/^(pasarguard|پاسارگارد)$/i.test(v)){"
-          "n.nodeValue=n.nodeValue.replace(/pasarguard/gi,'سـوپـرجـیـنکس').replace(/پاسارگارد/g,'سـوپـرجـیـنکس');return;}"
+          "n.nodeValue=n.nodeValue.replace(/pasarguard/gi,'سـوپـر جـینکـس').replace(/پاسارگارد/g,'سـوپـر جـینکـس');return;}"
           "var b=box(e);if(b&&b!==document.body&&b!==document.documentElement&&!keep(T(b)))b.remove();"
           "else if(e&&!/تلگرام/i.test(T(e)))e.remove();});"
           "}catch(e){}}"
@@ -2072,7 +2074,7 @@ def _patch(name, raw):
       "html:not(.jx-light) #jx-login-foot a{color:#e4e4e7!important}"
       "html:not(.jx-light) input[type=checkbox],html:not(.jx-light) input[type=radio]"
       "{accent-color:#e50924!important}"
-      "img[alt='سـوپـرجـیـنکس']{box-shadow:0 0 0 1px rgba(229,9,36,.45),"
+      "img[alt='سـوپـر جـینکـس']{box-shadow:0 0 0 1px rgba(229,9,36,.45),"
       "0 8px 20px -10px rgba(229,9,36,.55)!important}"
       # every panel button like FineVPN .btn: compact, framed, tidy
       "html:not(.jx-light) main button:not([role=switch]),"
@@ -2231,7 +2233,7 @@ def _patch(name, raw):
           "if(n&&n!==document.body&&n.classList)n.classList.add('jx-login-ancestor');}"
           "n=brand;while(n&&n!==document.body){n=n.parentNode;"
           "if(n&&n!==document.body&&n.classList)n.classList.add('jx-login-ancestor');}"
-          "var h=brand.querySelector('h1');if(h){h.textContent='سـوپـرجـیـنکس';h.setAttribute('dir','rtl');}"
+          "var h=brand.querySelector('h1');if(h){h.textContent='سـوپـر جـینکـس';h.setAttribute('dir','rtl');}"
           "var p=brand.querySelector('p');if(p){p.textContent='ᵛ¹.⁰';p.setAttribute('dir','ltr');}"
           "var pw=form.querySelector('input[type=password],input[autocomplete=current-password]');"
           "if(pw){pw.classList.add('jx-pw');pw.setAttribute('dir','rtl');"
@@ -2394,12 +2396,12 @@ def _patch(name, raw):
           "apply();"
           # panel/React may flip classes or wipe injected nodes on language
           # change: re-assert mode/lang and self-heal login branding
-          "function meta(){if(document.title!=='سـوپـرجـیـنکس ᵛ¹.⁰')document.title='سـوپـرجـیـنکس ᵛ¹.⁰';"
+          "function meta(){if(document.title!=='سـوپـر جـینکـس ᵛ¹.⁰')document.title='سـوپـر جـینکـس ᵛ¹.⁰';"
           "[['property','og:title'],['property','og:description'],"
           "['name','twitter:title']].forEach(function(a){"
           "var m=document.querySelector('meta['+a[0]+'=\"'+a[1]+'\"]');"
           "if(!m){m=document.createElement('meta');m.setAttribute(a[0],a[1]);"
-          "document.head.appendChild(m)}if(m.getAttribute('content')!=='سـوپـرجـیـنکس ᵛ¹.⁰')m.setAttribute('content','سـوپـرجـیـنکس ᵛ¹.⁰')});"
+          "document.head.appendChild(m)}if(m.getAttribute('content')!=='سـوپـر جـینکـس ᵛ¹.⁰')m.setAttribute('content','سـوپـر جـینکـس ᵛ¹.⁰')});"
           "[['property','og:image'],['name','twitter:image']].forEach(function(a){"
           "var m=document.querySelector('meta['+a[0]+'=\"'+a[1]+'\"]');"
           "if(!m){m=document.createElement('meta');m.setAttribute(a[0],a[1]);"
@@ -2426,8 +2428,8 @@ def _patch(name, raw):
           "eyes.forEach(function(b,i){if(i===0)b.classList.add('jx-eye');else b.remove()});"
           "if(!document.getElementById('jx-login-brand')){"
           "var b=document.createElement('div');b.id='jx-login-brand';"
-          "b.innerHTML='<img src=\"/jinx-logo.jpg\" alt=\"سـوپـرجـیـنکس\">"
-          "<h1 dir=\"rtl\">سـوپـرجـیـنکس</h1><p dir=\"ltr\">ᵛ¹.⁰</p>';"
+          "b.innerHTML='<img src=\"/jinx-logo.jpg\" alt=\"سـوپـر جـینکـس\">"
+          "<h1 dir=\"rtl\">سـوپـر جـینکـس</h1><p dir=\"ltr\">ᵛ¹.⁰</p>';"
           "form.parentNode.insertBefore(b,form);}"
           # native moon/language icon buttons never show on login
           "document.querySelectorAll('button').forEach(function(btn){"
@@ -2702,11 +2704,11 @@ def _patch(name, raw):
       "function fix(){"
       "var b=document.getElementById('jx-login-brand');"
       "if(b){var h=b.querySelector('h1');"
-      "if(h&&h.textContent!=='سوپرجینکس')h.textContent='سوپرجینکس';"
+      "if(h&&h.textContent!=='سـوپـر جـینکـس')h.textContent='سـوپـر جـینکـس';"
       "var p=b.querySelector('p');"
       "if(p&&p.innerHTML!=='<span class=\"jx-ver\">v1.0</span>')"
       "p.innerHTML='<span class=\"jx-ver\">v1.0</span>';"
-      "var im=b.querySelector('img');if(im&&im.alt!=='سوپرجینکس')im.alt='سوپرجینکس'}"
+      "var im=b.querySelector('img');if(im&&im.alt!=='سـوپـر جـینکـس')im.alt='سـوپـر جـینکـس'}"
       "if(document.querySelector('form input[type=password]')&&"
       "!document.querySelector('[data-sidebar=sidebar]')){"
       "document.querySelectorAll('h1,h2,h3,p,span,div').forEach(function(e){"
@@ -2782,7 +2784,7 @@ def _patch(name, raw):
           "function fix(){var sb=side();var h=document.documentElement;"
           "if(sb){killStar(sb);"
           "if(!document.getElementById('jx-side-brand')){var m=document.createElement('span');"
-          "m.id='jx-side-brand';m.textContent='سوپرجینکس v1.0';sb.appendChild(m)}"
+          "m.id='jx-side-brand';m.textContent='سـوپـر جـینکـس v1.0';sb.appendChild(m)}"
           "if(!h.classList.contains('jx-ready'))h.classList.add('jx-ready');"
           "h.classList.remove('jx-early-hide');return}"
           "if(document.getElementById('jx-login-brand')&&"
@@ -3024,17 +3026,23 @@ def _patch(name, raw):
 
     # link preview / tab: own name + logo everywhere, never PasarGuard/lion
     if "</head>" in txt:
-        txt = txt.replace("<title>Super JinX", "<title>سـوپـرجـیـنکس")
+        txt = txt.replace("<title>Super JinX", "<title>سـوپـر جـینکـس")
         txt = txt.replace("</head>",
-          '<meta property="og:title" content="سـوپـرجـیـنکس ᵛ¹.⁰">'
-          '<meta property="og:description" content="سـوپـرجـیـنکس ᵛ¹.⁰">'
+          '<meta property="og:title" content="سـوپـر جـینکـس ᵛ¹.⁰">'
+          '<meta property="og:description" content="سـوپـر جـینکـس ᵛ¹.⁰">'
           '<meta property="og:image" content="/jinx-logo.jpg">'
           '<meta name="twitter:card" content="summary">'
-          '<meta name="twitter:title" content="سـوپـرجـیـنکس ᵛ¹.⁰">'
+          '<meta name="twitter:title" content="سـوپـر جـینکـس ᵛ¹.⁰">'
           '<meta name="twitter:image" content="/jinx-logo.jpg">'
           '<link rel="icon" type="image/jpeg" href="/jinx-logo.jpg">'
           '<link rel="apple-touch-icon" href="/jinx-logo.jpg"></head>', 1)
 
+# panel name exactly سـوپـر جـینکـس everywhere (embedded assets included);
+    # سوپرچینکس stays only as the mis-render correction pattern in JS
+    txt = txt.replace('سوپرچینکس', 'JXWRONGNAME')
+    for _old in ('سـوپـرجـیـنکس', 'سوپرجینکس', 'سوپر جینکس', 'SUPER JINX', 'Super JinX'):
+        txt = txt.replace(_old, 'سـوپـر جـینکـس')
+    txt = txt.replace('JXWRONGNAME', 'سوپرچینکس')
     return txt.encode("utf-8")
 
 _CACHE = {}
