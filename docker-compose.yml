@@ -1,46 +1,24 @@
-# Super JinX v1.0 — Linux VPS & Windows Server (Docker Desktop / WSL2, Linux containers)
-# 1) cp .env.example .env   and set PUBLIC_DOMAIN
-# 2) docker compose up -d --build
-# Put a TLS reverse proxy (Caddy/nginx) or Cloudflare in front of port 8080:
-# configs connect on public 443 with WebSocket upgrade. See docs/linux-vps.md,
-# docs/windows-server.md and docs/cloudflare.md.
+# سـوپـر جـینکـس ᵛ¹‧⁰ — Docker / Cloady
+# Panel + VLESS/WebSocket relay in one container on port 8080.
+# Put a TLS reverse proxy (or the host's HTTPS) in front; configs connect
+# on public 443 with WebSocket upgrade.
 services:
-  jinx:
+  super-jinx:
     build:
       context: .
-      args:
-        PASARGUARD_TAG: "${PASARGUARD_TAG:-latest}"
     image: super-jinx:v1.0
     container_name: super-jinx
     restart: unless-stopped
-    stop_grace_period: 30s
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-    env_file:
-      - .env
     environment:
-      # inside the container nginx always listens on 8080
       PORT: "8080"
+      DATA_DIR: "/data"
     ports:
-      # host port 8080 -> container 8080 (fixed for Cloady compatibility)
+      # fixed for Cloady compatibility
       - "8080:8080"
-      # only needed when THIS service is an extra location (JINX_MODE=node):
-      # the panel reaches the node core through this public TCP port.
-      # Uncomment for location mode and open it in the firewall.
-      # - "62050:62050"
     volumes:
-      # panel database, config paths, certificates, backups — never delete this
-      - jinx-data:/var/lib/pasarguard
-    healthcheck:
-      test: ["CMD", "jinx-healthcheck"]
-      interval: 30s
-      timeout: 5s
-      start_period: 60s
-      retries: 3
+      # panel state, secret key, backups — never delete this
+      - super-jinx-data:/data
 
 volumes:
-  jinx-data:
-    name: jinx-data
+  super-jinx-data:
+    name: super-jinx-data

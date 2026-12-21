@@ -1,0 +1,317 @@
+"""Regression and protocol tests for سـوپـر جـینکـس ᵛ¹‧⁰."""
+
+from __future__ import annotations
+
+import asyncio
+import ipaddress
+import os
+import tempfile
+import unittest
+
+from starlette.requests import Request
+
+_TEST_DATA = tempfile.TemporaryDirectory(prefix="super-jinx-test-")
+os.environ.setdefault("DATA_DIR", _TEST_DATA.name)
+os.environ.setdefault("ADMIN_USERNAME", "Admin")
+os.environ.setdefault("ADMIN_PASSWORD", "Admin")
+os.environ.setdefault("SECRET_KEY", "super-jinx-test-secret-not-for-production")
+
+import main  # noqa: E402
+from pages import DASHBOARD_HTML, LOGIN_HTML, get_public_page_html  # noqa: E402
+from relay_vless import (  # noqa: E402
+    IncompleteVlessHeader,
+    check_and_use,
+    parse_vless_header,
+)
+from speed_limit import _Bucket  # noqa: E402
+from xhttp_siz10 import (  # noqa: E402
+    _get_or_create_session,
+    _teardown,
+    _write_uplink,
+    packet_up_upload,
+    xhttp_sessions,
+    router as xhttp_router,
+)
+
+
+TEST_UUID = "00112233-4455-6677-8899-aabbccddeeff"
+TEST_UUID_BYTES = bytes.fromhex(TEST_UUID.replace("-", ""))
+
+
+def vless_header(address_type: int, address: bytes, port: int = 443, payload: bytes = b"") -> bytes:
+    if address_type == 2:
+        address = bytes([len(address)]) + address
+    return (
+        b"\x00" + TEST_UUID_BYTES + b"\x00" + b"\x01"
+        + port.to_bytes(2, "big") + bytes([address_type]) + address + payload
+    )
+
+
+class SuperJinXReleaseTests(unittest.TestCase):
+    def test_display_version_is_exact_requested_glyph(self):
+        self.assertEqual(main.APP_VERSION, "ᵛ¹‧⁰")
+        self.assertIn("ᵛ¹‧⁰", main.app.title)
+        self.assertNotIn("ᵛ²‧⁰", DASHBOARD_HTML)
+
+    def test_password_hash_round_trip(self):
+        encoded = main.hash_password("Correct-Horse-Battery-42")
+        self.assertTrue(main.verify_password("Correct-Horse-Battery-42", encoded))
+        self.assertFalse(main.verify_password("incorrect", encoded))
+
+    def test_provider_announcement(self):
+        self.assertEqual(
+            main.ANNOUNCEMENT_TEXT,
+            "هـمـکاری سـوپـر جـینکـس با مـحـمـدصـادق افغان\nتلگرام https://t.me/Super_Jinx",
+        )
+
+    def test_super_jinx_names_and_config_name(self):
+        self.assertEqual(main.APP_NAME, "سـوپـر جـینکـس")
+        self.assertEqual(main.client_config_name(), "جینکس | 𝐒𝐮𝐩𝐞𝐫 𝐉𝐢𝐧𝐗")
+        headers = main._subscription_headers(main.client_config_name())
+        self.assertEqual(headers["support-url"], "https://t.me/Super_Jinx")
+        for html in (LOGIN_HTML, DASHBOARD_HTML):
+            self.assertIn("سـوپـر جـینکـس", html)
+            self.assertIn("متعلق به سـوپـر جـینکـس", html)
+            self.assertIn("/jinx-logo.jpg", html)
+            self.assertNotIn("FineVPN", html)
+
+    def test_quick_group_creates_twenty_profiles(self):
+        self.assertEqual(len(main.QUICK_PROFILES), 20)
+        self.assertEqual(len(set(main.QUICK_PROFILES)), 20)
+        self.assertIn("۲۰ پروفایل", DASHBOARD_HTML)
+
+    def test_login_has_password_visibility_control(self):
+        self.assertIn("toggleLoginPassword()", LOGIN_HTML)
+        self.assertIn('id="login-pass-eye"', LOGIN_HTML)
+
+    def test_about_panel_is_removed(self):
+        self.assertNotIn('data-pg="appearance"', DASHBOARD_HTML)
+        self.assertNotIn('id="pg-appearance"', DASHBOARD_HTML)
+
+    def test_live_stats_endpoint_is_registered(self):
+        paths = {route.path for route in main.app.routes}
+        self.assertIn("/api/live", paths)
+        self.assertIn("/stats", paths)
+
+    def test_dashboard_uses_sse_and_polling_fallback(self):
+        self.assertIn("new EventSource('/api/live')", DASHBOARD_HTML)
+        self.assertIn("liveStatsFallback=setInterval", DASHBOARD_HTML)
+
+    def test_dashboard_palette_lock_is_red_black_white(self):
+        self.assertIn("global palette lock: red, black and white", DASHBOARD_HTML)
+        self.assertIn("--accent:#e50924", DASHBOARD_HTML)
+        self.assertIn("--bg:#080809", DASHBOARD_HTML)
+
+    def test_public_subscription_palette_is_valid_and_red_black_white(self):
+        html = get_public_page_html(TEST_UUID)
+        self.assertIn("Final public-subscription palette lock", html)
+        self.assertIn("--accent:#e50924", html)
+        self.assertNotIn("{{{{", html)
+        self.assertIn("t.me/Super_Jinx", html)
+
+
+class VlessProtocolTests(unittest.IsolatedAsyncioTestCase):
+    async def test_parse_ipv4_domain_and_ipv6(self):
+        ipv4_header = vless_header(1, ipaddress.IPv4Address("203.0.113.9").packed, payload=b"abc")
+        command, address, port, payload = await parse_vless_header(ipv4_header, TEST_UUID)
+        self.assertEqual((command, address, port, payload), (1, "203.0.113.9", 443, b"abc"))
+
+        domain_header = vless_header(2, b"example.com", 8443)
+        _, address, port, _ = await parse_vless_header(domain_header, TEST_UUID)
+        self.assertEqual((address, port), ("example.com", 8443))
+
+        ipv6_header = vless_header(3, ipaddress.IPv6Address("2001:db8::1").packed, 443)
+        _, address, _, _ = await parse_vless_header(ipv6_header, TEST_UUID)
+        self.assertEqual(address, "2001:db8::1")
+
+    async def test_rejects_wrong_uuid_and_non_tcp_command(self):
+        header = vless_header(1, ipaddress.IPv4Address("203.0.113.9").packed)
+        with self.assertRaisesRegex(ValueError, "UUID"):
+            await parse_vless_header(header, "11111111-1111-1111-1111-111111111111")
+
+        udp_header = header[:18] + b"\x02" + header[19:]
+        with self.assertRaisesRegex(ValueError, "TCP"):
+            await parse_vless_header(udp_header, TEST_UUID)
+
+    async def test_reports_incomplete_header_without_index_error(self):
+        with self.assertRaises(IncompleteVlessHeader):
+            await parse_vless_header(b"\x00" + TEST_UUID_BYTES[:5])
+
+    async def test_quota_is_not_allowed_to_overshoot(self):
+        main.LINKS[TEST_UUID] = {
+            "label": "quota test", "active": True, "used_bytes": 90,
+            "upload_bytes": 0, "download_bytes": 0, "limit_bytes": 100,
+            "expires_at": None, "ip_limit": 0, "speed_limit_bytes": 0,
+        }
+        try:
+            self.assertFalse(await check_and_use(TEST_UUID, 11, "upload"))
+            self.assertEqual(main.LINKS[TEST_UUID]["used_bytes"], 90)
+            self.assertTrue(await check_and_use(TEST_UUID, 10, "upload"))
+            self.assertEqual(main.LINKS[TEST_UUID]["used_bytes"], 100)
+            self.assertFalse(await check_and_use(TEST_UUID, 1, "upload"))
+        finally:
+            main.LINKS.pop(TEST_UUID, None)
+
+
+class SpeedLimitTests(unittest.IsolatedAsyncioTestCase):
+    async def test_chunk_larger_than_bucket_capacity_completes(self):
+        bucket = _Bucket(1024)
+        await asyncio.wait_for(bucket.consume(16 * 1024 + 100), timeout=2.0)
+        self.assertLessEqual(bucket.tokens, bucket.capacity)
+
+
+class SuperJinXSingleSubscriptionTests(unittest.IsolatedAsyncioTestCase):
+    async def test_single_link_has_public_subscription_panel(self):
+        uid = main.generate_uuid()
+        main.LINKS[uid] = {
+            "label": "Single panel test",
+            "active": True,
+            "used_bytes": 0,
+            "upload_bytes": 0,
+            "download_bytes": 0,
+            "limit_bytes": 1024,
+            "expires_at": None,
+            "created_at": "2026-11-25T12:00:00",
+            "protocol": main.DEFAULT_PROTOCOL,
+            "ip_limit": 0,
+            "speed_limit_bytes": 0,
+            "port": 443,
+            "fingerprint": "chrome",
+            "alpn": "http/1.1",
+        }
+        scope = {
+            "type": "http", "http_version": "1.1", "method": "GET",
+            "scheme": "http", "path": f"/api/public/sub/{uid}",
+            "raw_path": f"/api/public/sub/{uid}".encode(), "query_string": b"",
+            "headers": [(b"host", b"localhost")], "server": ("localhost", 80),
+            "client": ("127.0.0.1", 12345),
+        }
+        try:
+            response = await main.public_sub_data(uid, Request(scope))
+            self.assertEqual(response["kind"], "single")
+            self.assertEqual(response["name"], "Single panel test")
+            self.assertEqual(len(response["links"]), 1)
+            self.assertEqual(response["links"][0]["uuid"], uid)
+            self.assertTrue(response["sub_url"].endswith(f"/sub/{uid}"))
+        finally:
+            main.LINKS.pop(uid, None)
+
+    async def test_xhttp_routes_are_registered(self):
+        paths = {route.path for route in xhttp_router.routes}
+        self.assertIn("/xhttp-siz10/{mode}/{uuid}/{session_id}", paths)
+        self.assertIn("/xhttp-siz10/packet-up/{uuid}/{session_id}/{seq}", paths)
+        self.assertIn("/xhttp-siz10/stream-up/{uuid}/{session_id}", paths)
+
+
+class XHTTPRelayTests(unittest.IsolatedAsyncioTestCase):
+    async def test_stream_mode_accepts_split_vless_header(self):
+        received = asyncio.Future()
+
+        async def echo_server(reader, writer):
+            try:
+                data = await reader.read(64)
+                if not received.done():
+                    received.set_result(data)
+                writer.write(b"reply:" + data)
+                await writer.drain()
+            finally:
+                writer.close()
+                await writer.wait_closed()
+
+        server = await asyncio.start_server(echo_server, "127.0.0.1", 0)
+        port = server.sockets[0].getsockname()[1]
+        main.LINKS[TEST_UUID] = {
+            "label": "XHTTP partial-header test", "active": True,
+            "used_bytes": 0, "upload_bytes": 0, "download_bytes": 0,
+            "limit_bytes": 1024 * 1024, "expires_at": None,
+            "ip_limit": 0, "speed_limit_bytes": 0,
+        }
+        session_id = "xhttp-test-session"
+        session = None
+        try:
+            session = await _get_or_create_session(
+                TEST_UUID, "stream-up", session_id, "127.0.0.1", "unit-test"
+            )
+            packet = vless_header(
+                1, ipaddress.IPv4Address("127.0.0.1").packed, port, payload=b"hello"
+            )
+            await _write_uplink(session_id, session, packet[:11])
+            self.assertIsNone(session["writer"])
+            self.assertEqual(bytes(session["header_buffer"]), packet[:11])
+            await _write_uplink(session_id, session, packet[11:])
+            self.assertIsNotNone(session["writer"])
+            self.assertEqual(await asyncio.wait_for(received, 2.0), b"hello")
+            downlink = await asyncio.wait_for(session["down_q"].get(), 2.0)
+            self.assertEqual(downlink, b"\x00\x00reply:hello")
+        finally:
+            await _teardown(session_id, reason="test cleanup")
+            main.LINKS.pop(TEST_UUID, None)
+            server.close()
+            await server.wait_closed()
+
+
+    async def test_packet_mode_buffers_out_of_order_sequence(self):
+        received = asyncio.Future()
+
+        async def echo_server(reader, writer):
+            try:
+                data = await reader.readexactly(len(b"hello world"))
+                if not received.done():
+                    received.set_result(data)
+                writer.write(b"reply:" + data)
+                await writer.drain()
+            finally:
+                writer.close()
+                await writer.wait_closed()
+
+        async def make_request(body: bytes, path: str) -> Request:
+            sent = False
+
+            async def receive():
+                nonlocal sent
+                if sent:
+                    return {"type": "http.request", "body": b"", "more_body": False}
+                sent = True
+                return {"type": "http.request", "body": body, "more_body": False}
+
+            scope = {
+                "type": "http", "http_version": "1.1", "method": "POST",
+                "scheme": "http", "path": path, "raw_path": path.encode(),
+                "query_string": b"", "headers": [(b"host", b"localhost")],
+                "server": ("localhost", 80), "client": ("127.0.0.1", 12345),
+            }
+            return Request(scope, receive)
+
+        server = await asyncio.start_server(echo_server, "127.0.0.1", 0)
+        port = server.sockets[0].getsockname()[1]
+        main.LINKS[TEST_UUID] = {
+            "label": "XHTTP packet order test", "active": True,
+            "used_bytes": 0, "upload_bytes": 0, "download_bytes": 0,
+            "limit_bytes": 1024 * 1024, "expires_at": None,
+            "ip_limit": 0, "speed_limit_bytes": 0,
+        }
+        session_id = "xhttp-packet-order"
+        try:
+            later = await make_request(b" world", f"/xhttp-siz10/packet-up/{TEST_UUID}/{session_id}/1")
+            early = await make_request(
+                vless_header(1, ipaddress.IPv4Address("127.0.0.1").packed, port, payload=b"hello"),
+                f"/xhttp-siz10/packet-up/{TEST_UUID}/{session_id}/0",
+            )
+            self.assertTrue((await packet_up_upload(TEST_UUID, session_id, 1, later))["buffered"])
+            result = await asyncio.wait_for(packet_up_upload(TEST_UUID, session_id, 0, early), 2.0)
+            self.assertEqual(result["next_seq"], 2)
+            self.assertEqual(await asyncio.wait_for(received, 2.0), b"hello world")
+            session = xhttp_sessions.get(session_id)
+            self.assertIsNotNone(session)
+            response = await asyncio.wait_for(session["down_q"].get(), 2.0)
+            self.assertEqual(response, b"\x00\x00reply:hello world")
+        finally:
+            from xhttp_siz10 import _teardown
+            await _teardown(session_id, reason="test cleanup")
+            main.LINKS.pop(TEST_UUID, None)
+            server.close()
+            await server.wait_closed()
+
+if __name__ == "__main__":
+    unittest.main()
+
