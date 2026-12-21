@@ -2452,8 +2452,6 @@ def _patch(name, raw):
           "if(t.hasAttribute('data-jx-mode-btn')){ls('jx_mode',t.getAttribute('data-jx-mode-btn'));apply();}"
           "if(t.hasAttribute('data-jx-lang-btn')){var l=t.getAttribute('data-jx-lang-btn');"
           "if(l!==lang()){ls('jx_lang',l);apply();"
-          "document.documentElement.classList.add('jx-early-hide');"
-          "document.documentElement.classList.remove('jx-ready');"
           "setTimeout(function(){location.reload()},60);}}},true);"
           "}catch(e){}})();"
         )
@@ -2567,9 +2565,6 @@ def _patch(name, raw):
     # fixed-positioned over the field. Dots forced visible. Body
     # stays hidden (jx-ready) until branding is in place. ---
     _deep_css = (
-      "html:not(.jx-ready) #root{opacity:0!important}"
-      "html:not(.jx-ready) body::after{content:\"سـوپـرجـیـنکس ᵛ¹.⁰\";position:fixed;inset:0;z-index:99998;display:grid;place-items:center;background:#080809;color:#f5f5f6;font:800 22px system-ui;pointer-events:none}"
-      "html.jx-light:not(.jx-ready) body::after{background:#f4f4f5;color:#141416}"
       "form :has(>input[type=password])>button,"
       "form :has(>*>input[type=password])>button,"
       "form :has(>*>*>input[type=password])>button,"
@@ -2617,7 +2612,7 @@ def _patch(name, raw):
       "form input[autocomplete=current-password]')}"
       "function pos(p,own){if(!p||!own)return;var r=p.getBoundingClientRect();"
       "var vv=window.visualViewport;var vh=vv?vv.height:innerHeight;"
-      "var ok=r.width>80&&r.height>20&&r.bottom>0&&r.top<vh&&document.documentElement.classList.contains('jx-ready');"
+      "var ok=r.width>80&&r.height>20&&r.bottom>0&&r.top<vh;"
       "own.style.setProperty('display',ok?'flex':'none','important');if(!ok)return;"
       "own.style.setProperty('top',(r.top+r.height/2-14)+'px','important');"
       "own.style.setProperty('left',(en()?r.right-34:r.left+6)+'px','important')}"
@@ -2651,8 +2646,7 @@ def _patch(name, raw):
       "pos(p,own);"
       "if(document.getElementById('jx-login-brand')&&!/PasarGuard|وارد حساب خود شوید|Login to your account|Made with/.test(document.body.innerText||''))"
       "{document.documentElement.classList.remove('jx-early-hide');document.documentElement.classList.add('jx-ready')}"
-      "else if(/PasarGuard|وارد حساب خود شوید|Login to your account/.test(document.body.innerText||''))"
-      "document.documentElement.classList.remove('jx-ready');}"
+      "else{document.documentElement.classList.add('jx-ready')}"
       "fix();var dp=false;function dq(){if(dp)return;dp=true;"
       "setTimeout(function(){dp=false;fix()},150)}"
       "new MutationObserver(dq).observe(document.documentElement,"
@@ -2760,15 +2754,6 @@ def _patch(name, raw):
     if name == "ui":
         _dash_css = (
           "html{scrollbar-gutter:stable}"
-          "html:not(.jx-ready) #root{opacity:0!important;transition:none!important}"
-          "html:not(.jx-ready) #root img,html:not(.jx-ready) #root svg"
-          "{visibility:hidden!important}"
-          "html:not(.jx-ready) body::before{content:\"\"!important;position:fixed!important;"
-          "top:calc(50% + 42px)!important;left:50%!important;transform:translateX(-50%)!important;"
-          "width:min(220px,60vw)!important;height:4px!important;border-radius:99px!important;"
-          "background:linear-gradient(90deg,#ed1b35,#ff4358) left/35% 100% no-repeat,rgba(255,255,255,.14)!important;"
-          "z-index:99999!important;pointer-events:none!important;animation:jxbar 1.1s ease-in-out infinite alternate!important}"
-          "@keyframes jxbar{from{background-size:18% 100%,100% 100%}to{background-size:92% 100%,100% 100%}}"
           ":is(aside,[data-sidebar=sidebar],[data-slot=sidebar]) :is(a,button,li):has(svg.lucide-star),"
           ":is(aside,[data-sidebar=sidebar],[data-slot=sidebar]) :is(a,button,li):has(svg.lucide-github),"
           ":is(aside,[data-sidebar=sidebar],[data-slot=sidebar]) a[href*=github]"
@@ -2880,7 +2865,7 @@ def _patch(name, raw):
           "var orig=/PasarGuard|Made with|Login to your account|وارد حساب خود شوید/.test(document.body.innerText||'');"
           "if(document.getElementById('jx-login-brand')&&!orig){"
           "if(!h.classList.contains('jx-ready'))h.classList.add('jx-ready');"
-          "h.classList.remove('jx-early-hide')}else h.classList.remove('jx-ready');}"
+          "h.classList.remove('jx-early-hide')}else h.classList.add('jx-ready');}"
           "fix();var sp=false;function sq(){if(sp)return;sp=true;"
           "setTimeout(function(){sp=false;fix()},300)}"
           "new MutationObserver(sq).observe(document.documentElement,"
@@ -2891,6 +2876,84 @@ def _patch(name, raw):
                 "s.id='jx-stable-final';s.textContent=" + repr(_stable_css) +
                 ";(document.head||document.documentElement).appendChild(s);}catch(e){}})();"
                 + _stable_js)
+
+
+    # --- no splash (live phone 2026-12-21 16:59): branded splash overlay
+    # kept covering the phone screen (login + sub). Splash removed
+    # entirely above; this final guard makes any leftover/cached layer
+    # harmless: root always visible, no body pseudo overlay, ready at once.
+    _nosplash_css = (
+      "html #root{opacity:1!important;visibility:visible!important}"
+      "html:not(.jx-ready) body::after,html:not(.jx-ready) body::before,"
+      "html.jx-early-hide body::after,html.jx-early-hide body::before"
+      "{content:none!important;display:none!important}"
+    )
+    _nosplash_js = ("(function(){try{var h=document.documentElement;"
+      "h.classList.remove('jx-early-hide');h.classList.add('jx-ready')}catch(e){}})();")
+    if name == "ui":
+        txt += (";(function(){try{var s=document.createElement('style');"
+                "s.id='jx-no-splash-final';s.textContent=" + repr(_nosplash_css) +
+                ";(document.head||document.documentElement).appendChild(s);}catch(e){}})();"
+                + _nosplash_js)
+    elif "</body>" in txt:
+        txt = txt.replace("</body>",
+                          "<style id='jx-no-splash-final'>" + _nosplash_css + "</style>"
+                          "<script>" + _nosplash_js + "</script></body>", 1)
+
+
+    # --- responsive all pages (phone + laptop): final layer so later
+    # appearance layers cannot re-break fit. Safe rules only: no forced
+    # widths on the app shell/sidebar, tables scroll in their own box,
+    # cards/dialogs/login/sub-app always inside the screen. ---
+    _resp2_css = (
+      "*,*::before,*::after{box-sizing:border-box!important}"
+      "html,body{max-width:100%!important;overflow-x:clip!important}"
+      "body{margin-inline:auto!important}"
+      "img,video,canvas,svg{max-width:100%!important}"
+      "main,[role=main],#root,#root>div,.app{min-width:0!important;max-width:100%!important}"
+      ":is(main,[role=main],.app) :is(div,section,article,header,footer,form,ul,ol,li)"
+      "{min-width:0!important}"
+      "a,p,span,td,th{overflow-wrap:break-word!important}"
+      "input,select,textarea,button{max-width:100%!important}"
+      "table{width:100%!important;max-width:100%!important}"
+      ".jx-table-wrap{max-width:100%!important;overflow-x:auto!important;"
+      "-webkit-overflow-scrolling:touch;scrollbar-width:thin}"
+      "pre,code{max-width:100%!important;overflow-x:auto!important}"
+      "[role=dialog],[class*=dialog],[class*=popover],[class*=sheet],[role=menu]"
+      "{max-width:calc(100vw - 16px)!important}"
+      "body:has(form input[type=password]) form,body:has(#jx-login-brand) form,"
+      "#jx-login-brand,#jx-login-foot"
+      "{width:100%!important;max-width:min(430px,100%)!important;"
+      "margin-inline:auto!important}"
+      "@media(min-width:1024px){main,[role=main]{padding-inline:20px!important}"
+      ".app{max-width:640px!important;margin-inline:auto!important}"
+      "table :is(th,td){padding:8px 10px!important;font-size:13px!important}}"
+      "@media(max-width:1023px){main,[role=main]{padding-inline:12px!important}}"
+      "@media(max-width:768px){main,[role=main]{padding:8px!important}"
+      "header{max-width:100%!important;padding-inline:8px!important}"
+      ".app{width:100%!important;padding-inline:10px!important}"
+      "table :is(th,td){padding:6px 4px!important;font-size:11.5px!important;"
+      "white-space:normal!important;word-break:break-word!important}"
+      ":is([class*=card],[data-slot=card],[class*=panel]){max-width:100%!important}"
+      "h1{font-size:20px!important}h2{font-size:16px!important}h3{font-size:14px!important}"
+      "button,[role=button]{min-height:32px!important}}"
+      "@media(max-width:420px){main,[role=main]{padding:6px!important}"
+      ".app{padding-inline:8px!important}"
+      "table :is(th,td){padding:5px 3px!important;font-size:11px!important}}"
+    )
+    _resp2_js = ("(function(){try{var m=document.querySelector('meta[name=viewport]');"
+      "if(!m){m=document.createElement('meta');m.name='viewport';"
+      "(document.head||document.documentElement).appendChild(m)}"
+      "m.content='width=device-width,initial-scale=1,viewport-fit=cover'}catch(e){}})();")
+    if name == "ui":
+        txt += (";(function(){try{var s=document.createElement('style');"
+                "s.id='jx-responsive-all-final';s.textContent=" + repr(_resp2_css) +
+                ";(document.head||document.documentElement).appendChild(s);}catch(e){}})();"
+                + _resp2_js)
+    elif "</body>" in txt:
+        txt = txt.replace("</body>",
+                          "<style id='jx-responsive-all-final'>" + _resp2_css + "</style>"
+                          "<script>" + _resp2_js + "</script></body>", 1)
 
     # --- fast start: never sit on the spinner. Wait page polls the panel
     # every 600ms and reloads the moment it answers (was fixed 5s reload);

@@ -206,9 +206,9 @@ class TestPages(unittest.TestCase):
         self.assertEqual(nginx.count('id="jx-early"'), 2)
         self.assertNotIn("jx-early-hide", nginx)  # splash, not black hide
         self.assertIn('localStorage.getItem("jx_mode")', nginx)
-        self.assertGreaterEqual(nginx.count("jx-login-brand"), 2)  # reveal only when branded
-        self.assertEqual(nginx.count("t0>6000"), 2)  # absolute splash failsafe
-        self.assertIn('classList.remove("jx-ready")', nginx)  # re-hide if React wipes branding (first-load flash)
+        self.assertGreaterEqual(nginx.count("jx-login-brand"), 2)  # original headings hidden pre-paint
+        self.assertNotIn("t0>6000", nginx)  # no splash gate at all
+        self.assertNotIn('classList.remove("jx-ready")', nginx)  # never re-hide
         self.assertGreaterEqual(nginx.count('Cache-Control "no-store'), 4)  # no stale cached HTML
         self.assertIn('[class*="community" i]', nginx)         # community box hidden pre-paint
         self.assertIn('a[href*="github"]', nginx)
@@ -253,13 +253,13 @@ class TestPages(unittest.TestCase):
         self.assertIn("querySelectorAll('.jx-owner-name')", ui)  # leftover owner frame actively removed
         self.assertIn("f.id='jx-login-foot'", ui)              # footer recreated if missing
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
-        self.assertEqual(nginx.count("body::after"), 4)  # branded splash until ready
+        self.assertEqual(nginx.count("body::after"), 0)  # splash overlay removed entirely
         self.assertNotIn("__jxMut", nginx)  # no mutation-quiet gate
-        self.assertIn("gate();setTimeout(function(){if(branded())reveal()},5000)", ui)  # reveal only branded
+        self.assertIn("jx-no-splash-final", ui)  # no splash overlay ever
         self.assertEqual(nginx.count('localStorage.getItem("jx_lang")'), 2)  # early, pre-panel
         self.assertIn('l="fa"', nginx)
         self.assertIn('localStorage.getItem("jx_lang")', nginx)
-        self.assertIn("jinx-ui.js?v=20261221z5", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z6", nginx)
         for line in nginx.splitlines():  # no stray single quote inside sub_filter (nginx crash)
             if "sub_filter " in line:
                 self.assertEqual(line.count("'"), 4, line[:80])
@@ -468,7 +468,7 @@ class TestPersistAndPreview(unittest.TestCase):
         self.assertIn("jx-early-hide", ui)  # no original flash on lang reload
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertIn('form button[type="submit"]{background:linear-gradient(135deg,#ed1b35', nginx)
-        self.assertIn("jinx-ui.js?v=20261221z5", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z6", nginx)
 
     def test_link_preview_own_name_logo(self):
         for name in ("home", "wait", "sub"):
@@ -517,7 +517,7 @@ class TestLiveFix(unittest.TestCase):
         self.assertNotIn("n>90", ui)
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertNotIn("n>90", nginx)
-        self.assertIn("jinx-ui.js?v=20261221z5", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z6", nginx)
 
 
 class TestDeepFinal(unittest.TestCase):
@@ -525,18 +525,18 @@ class TestDeepFinal(unittest.TestCase):
         ui = jinxpages.get("ui").decode()
         self.assertIn("jx-deep-final", ui)
         self.assertIn("jx-eye-own", ui)  # own eye outside React tree
-        self.assertIn("html:not(.jx-ready) #root{opacity:0!important}", ui)
-        self.assertIn("body::after", ui)  # branded splash, not black page
+        self.assertNotIn("html:not(.jx-ready) #root{opacity:0", ui)  # root never hidden
+        self.assertIn("html #root{opacity:1!important", ui)  # no-splash guard
         self.assertNotIn("setInterval(fix", ui)
         self.assertNotIn("characterData:true", ui)
         self.assertIn(":has(>*>*>input[type=password])>button", ui)
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         # early head: hide until ready + native eye + dots, before paint
-        self.assertIn("html:not(.jx-ready) #root{opacity:0!important}", nginx)
-        self.assertIn("body::after", nginx)
+        self.assertNotIn("html:not(.jx-ready) #root{opacity:0", nginx)
+        self.assertNotIn("body::after", nginx)  # splash removed
         self.assertNotIn("MutationObserver", nginx)
         self.assertIn(":has(>*>input[autocomplete=current-password])>button", nginx)
-        self.assertIn("jinx-ui.js?v=20261221z5", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z6", nginx)
 
 
 class TestEyeOwnBox(unittest.TestCase):
@@ -550,7 +550,7 @@ class TestEyeOwnBox(unittest.TestCase):
         self.assertIn("function pos(p,own)", ui)
         self.assertIn("visualViewport.addEventListener('resize',rp)", ui)
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
-        self.assertIn("jinx-ui.js?v=20261221z5", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z6", nginx)
 
 class TestFinal2(unittest.TestCase):
     def test_final2(self):
@@ -561,18 +561,18 @@ class TestFinal2(unittest.TestCase):
         self.assertIn("jx-ver", ui)
         self.assertIn("https://$host/jinx-logo.jpg", nginx)
         self.assertIn("/manifest.webmanifest", nginx)
-        self.assertIn("t0>6000", nginx)
+        self.assertNotIn("t0>6000", nginx)  # no splash failsafe needed
 
 class TestOwnerLoginFix(unittest.TestCase):
     def test_admin_admin_recovery(self):
         src = open(os.path.join(ROOT, "bootstrap.py"), encoding="utf-8").read()
         self.assertIn('_uname0 in ("jinxowner", USER) and not _login_works(USER, PASS)', src)
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
-        self.assertEqual(nginx.count("clean>=3"), 2)
+        self.assertEqual(nginx.count("clean>=3"), 0)  # no splash gate
         self.assertIn("svg.lucide-eye", nginx)  # native eye hidden, exactly one eye  # reveal only branded + original text gone, stable
         self.assertIn("_login_works(USER, PASS)", src)
         ui = jinxpages.get("ui").decode()
-        self.assertIn("classList.remove('jx-ready')", ui)
+        self.assertNotIn("classList.remove('jx-ready')", ui)  # never re-hide
 
 class TestBrokenPipe(unittest.TestCase):
     def test_bootstrap_never_fatal_on_broken_pipe(self):
@@ -585,18 +585,18 @@ class TestBrokenPipe(unittest.TestCase):
 
 
 class TestDashFinal(unittest.TestCase):
-    def test_star_sidebar_splash_jitter_progress(self):
+    def test_star_sidebar_no_splash(self):
         ui = jinxpages.get("ui").decode()
         self.assertIn("jx-dash-final", ui)
         self.assertIn("jx-side-brand", ui)  # marker gates checked but never created
         self.assertIn("killStar", ui)
         self.assertIn("svg.lucide-star", ui)
-        self.assertIn("@keyframes jxbar", ui)  # splash progress bar
-        self.assertIn("body::before", ui)
+        self.assertNotIn("@keyframes jxbar", ui)  # splash progress bar removed
+        self.assertIn("jx-no-splash-final", ui)
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
-        self.assertIn("@keyframes jxbar", nginx)
-        self.assertEqual(nginx.count("data-sidebar=sidebar],[data-slot=sidebar],aside"), 2)
-        self.assertIn("jinx-ui.js?v=20261221z5", nginx)
+        self.assertNotIn("@keyframes jxbar", nginx)
+        self.assertEqual(nginx.count('h.classList.add("jx-ready")'), 4)  # ready at once, both locations
+        self.assertIn("jinx-ui.js?v=20261221z6", nginx)
 
 class TestStableFinal(unittest.TestCase):
     def test_no_jitter_mixed_labels(self):
@@ -608,11 +608,41 @@ class TestStableFinal(unittest.TestCase):
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         # early head syncs i18nextLng from jx_lang before React init
         self.assertEqual(nginx.count('localStorage.setItem("i18nextLng",l)'), 2)
-        self.assertIn("jinx-ui.js?v=20261221z5", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z6", nginx)
 
 class TestNoLionFlash(unittest.TestCase):
     def test_never_reveal_original(self):
         ui = jinxpages.get("ui").decode()
         self.assertIn("img:not(#jx-login-brand img)", ui)
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
-        self.assertEqual(nginx.count('if(Date.now()-t0>6000){ever=true'), 2)
+        self.assertEqual(nginx.count('t0>6000'), 0)  # splash gate gone
+
+
+class TestNoSplash(unittest.TestCase):
+    def test_splash_overlay_removed_everywhere(self):
+        # live phone 2026-12-21 16:59: splash kept covering the screen
+        for name in ("ui", "sub", "home", "wait"):
+            txt = jinxpages.get(name).decode()
+            self.assertNotIn("html:not(.jx-ready) #root{opacity:0", txt, name)
+            self.assertNotIn("@keyframes jxbar", txt, name)
+            self.assertNotIn("classList.remove('jx-ready')", txt, name)
+        ui = jinxpages.get("ui").decode()
+        self.assertIn("jx-no-splash-final", ui)
+        self.assertIn("content:none!important;display:none!important", ui)
+        nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
+        self.assertNotIn("body::after", nginx)
+        self.assertNotIn("body::before", nginx)
+        self.assertNotIn("jxbar", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z6", nginx)
+
+
+class TestResponsiveAllPages(unittest.TestCase):
+    def test_phone_laptop_all_pages(self):
+        for name in ("ui", "sub", "home", "wait"):
+            txt = jinxpages.get(name).decode()
+            self.assertIn("jx-responsive-all-final", txt, name)
+            self.assertIn("@media(max-width:768px)", txt, name)
+            self.assertIn("@media(min-width:1024px)", txt, name)
+            self.assertIn("overflow-x:clip!important", txt, name)
+            self.assertIn("width=device-width,initial-scale=1,viewport-fit=cover", txt, name)
+            self.assertNotIn("width:100vw!important", txt, name)
