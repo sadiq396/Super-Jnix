@@ -226,12 +226,12 @@ def as_list(res, key):
     return []
 
 def wait_panel():
-    for _ in range(180):
+    for _ in range(720):
         try:
             code, _ = req("GET", "/api/system")
             if code in (200, 401, 403): return
         except Exception: pass
-        time.sleep(2)
+        time.sleep(0.25)
     raise RuntimeError("panel did not come up")
 
 TEMP_KEY_PY = """
@@ -1342,14 +1342,14 @@ def main():
     READY["panel"] = True
     step("key service", start_key_service)
     CORE_ID = ensure_core()
-    time.sleep(2)
+    time.sleep(0.5)
     step("node", ensure_node, CORE_ID)
     READY["core"] = True
     gid = None
-    for _ in range(20):  # inbounds appear after the core is saved (slower regions need longer)
+    for _ in range(60):  # inbounds appear after the core is saved (slower regions need longer)
         gid = step("groups", ensure_groups)
         if gid: break
-        time.sleep(3)
+        time.sleep(1)
     if not gid: raise RuntimeError("groups could not be created")
     GIDS.update(gid); gid = GIDS
     step("database", tune_db)

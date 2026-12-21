@@ -435,3 +435,21 @@ class TestUpgradeHardening(unittest.TestCase):
             self.assertIn("تنظیمات نمایش", t, name)
         ui = jinxpages.get("ui").decode()
         self.assertIn("prefs.forEach", ui)  # duplicates removed, one kept
+
+
+class TestFastStart(unittest.TestCase):
+    def test_wait_polls_fast_not_fixed_5s(self):
+        wait = jinxpages.get("wait").decode()
+        self.assertIn("jx-fast-wait", wait)
+        self.assertIn("method:'HEAD'", wait)
+        self.assertIn("setTimeout(tick,600)", wait)
+        home = jinxpages.get("home").decode()
+        self.assertIn("timer=setTimeout(poll,700)", home)
+        self.assertNotIn("timer=setTimeout(poll,2500)", home)
+
+    def test_boot_not_blocked_by_migration(self):
+        ep = open(os.path.join(ROOT, "entrypoint.sh"), encoding="utf-8").read()
+        self.assertIn("python -m alembic upgrade head 2>&1 ||", ep)
+        self.assertIn(") &", ep.split("alembic")[1][:120])
+        boot = open(os.path.join(ROOT, "bootstrap.py"), encoding="utf-8").read()
+        self.assertIn("time.sleep(0.25)", boot)

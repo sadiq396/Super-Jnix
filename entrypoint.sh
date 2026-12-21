@@ -54,8 +54,8 @@ supervise() {   # supervise <name> <command...>
     "$@" &
     echo $! > "$RUN/$name.pid"
     wait $!
-    echo "[jinx] $name stopped, starting again in 3s"
-    sleep 3
+    echo "[jinx] $name stopped, starting again in 1s"
+    sleep 1
   done
 }
 
@@ -75,13 +75,15 @@ trap 'touch "$RUN/fatal"; for f in "$RUN"/*.pid; do kill "$(cat "$f")" 2>/dev/nu
 # pages first (from Python): subscription template for PasarGuard + home/wait/ui server,
 # so nginx can serve the "getting ready" page within seconds
 if [ "$MODE" != "node" ]; then
-  python /code/jinxpages.py --write-sub-template 2>&1 || echo "[jinx] subscription template warning"
+  ( python /code/jinxpages.py --write-sub-template 2>&1 || echo "[jinx] subscription template warning" ) &
   supervise pages run_pages &
 fi
-# nginx next: Railway's health check and the "getting ready" page on the domain answer within seconds
+# nginx next: health check and the "getting ready" page answer within seconds
 supervise nginx run_nginx &
+# panel/node start NOW; DB migration runs alongside (supervisor restarts the
+# panel in 1s if it raced the migration) instead of blocking the whole boot
 if [ "$MODE" != "node" ]; then
-  ( cd /code && python -m alembic upgrade head 2>&1 ) || echo "[jinx] migration warning, panel will retry"
+  ( cd /code && python -m alembic upgrade head 2>&1 || echo "[jinx] migration warning, panel will retry" ) &
 fi
 supervise node  run_node  &
 if [ "$MODE" = "node" ]; then

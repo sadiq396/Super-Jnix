@@ -45,5 +45,5 @@ ENV PORT=8080 \
     JINX_RUN=/run/jinx
 
 EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=5s --start-period=60s CMD jinx-healthcheck || exit 1
+HEALTHCHECK --interval=10s --timeout=5s --start-period=15s CMD jinx-healthcheck || exit 1
 ENTRYPOINT ["/entrypoint.sh"]

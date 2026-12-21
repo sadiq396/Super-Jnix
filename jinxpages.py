@@ -2330,6 +2330,23 @@ def _patch(name, raw):
                           "<style id='jx-display-one'>" + _disp_css + "</style>"
                           "<script>" + _disp_js + "</script></body>", 1)
 
+    # --- fast start: never sit on the spinner. Wait page polls the panel
+    # every 600ms and reloads the moment it answers (was fixed 5s reload);
+    # home polls readiness fast and enters at once when ready. ---
+    if name == "wait":
+        _fast = ("<script id='jx-fast-wait'>(function(){var busy=false;"
+          "function tick(){if(busy)return;busy=true;"
+          "fetch(location.href,{method:'HEAD',cache:'no-store'})"
+          ".then(function(r){if(r.ok){location.reload();return}busy=false;setTimeout(tick,600)})"
+          ".catch(function(){busy=false;setTimeout(tick,600)})}"
+          "setTimeout(tick,300)})();</script>")
+        txt = txt.replace("</body>", _fast + "</body>", 1)
+    elif name == "home":
+        txt = txt.replace("timer=setTimeout(poll,2500)", "timer=setTimeout(poll,700)")
+        txt = txt.replace("timer=setTimeout(poll,3500)", "timer=setTimeout(poll,900)")
+        txt = txt.replace("setTimeout(poll,400)", "setTimeout(poll,0)")
+        txt = txt.replace("var c=4;", "var c=1;")
+
     return txt.encode("utf-8")
 
 _CACHE = {}
