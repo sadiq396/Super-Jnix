@@ -66,6 +66,15 @@ class TestPages(unittest.TestCase):
         self.assertIn("location = /jinx-logo.jpg", nginx)
         self.assertIn("default_type image/jpeg", nginx)
 
+    def test_telegram_logo_and_login_clean(self):
+        for name in ("home", "wait", "sub", "ui"):
+            txt = jinxpages.get(name).decode()
+            self.assertIn("jx-tg-ic", txt, name)
+            self.assertNotIn("همکاری سوپر جینکس با محمدصادق افغان<br>پشتیبانی اصلی", txt, name)
+        ui = jinxpages.get("ui").decode()
+        self.assertIn("jx-login-fix", ui)
+        self.assertIn('pw.parentNode.querySelector("button")', ui)  # one eye only
+
     def test_ten_configs(self):
         src = open(os.path.join(ROOT, "bootstrap.py"), encoding="utf-8").read()
         self.assertIn("/nova/", src); self.assertIn("/titan/", src)

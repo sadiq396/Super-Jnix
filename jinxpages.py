@@ -1293,6 +1293,57 @@ _ASSETS = {
         "R>^Ig1!o=hH3M`26nXC~SmK(8NeNrac}pvYyMV{kFkKD{oxTW*5vUK_cUaHuy!Fg~>}|ki0{KGjHFErFXfLbnaASW~zO5#=-%Uxq{so2l``!"
     ),
 }
+
+# --- Telegram premium icon + login clean-up (plain, applied on decode) ---
+_TG_SVG = ('<svg class="jx-tg-ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" '
+ 'style="display:inline-block;vertical-align:-4px;margin-inline-end:6px;flex:none;filter:drop-shadow(0 4px 10px rgba(42,171,238,.55))">'
+ '<defs><linearGradient id="jxTgG" x1="0" y1="0" x2="1" y2="1">'
+ '<stop offset="0" stop-color="#37c6f4"/><stop offset="1" stop-color="#1d8fd1"/></linearGradient></defs>'
+ '<circle cx="12" cy="12" r="11" fill="url(#jxTgG)"/>'
+ '<path fill="#fff" d="M17.9 6.7 5.6 11.4c-.8.3-.8 1.5.1 1.8l3.1 1 1.2 3.7c.2.7 1.1.9 1.7.4l1.7-1.6 3 2.2c.7.5 1.7.1 1.9-.7l2-10.2c.2-1-.7-1.7-1.4-1.3Zm-2.2 2.6-6.4 5.8-.3 2.3-.9-2.9 7.6-5.2Z"/></svg>')
+
+def _patch(name, raw):
+    import re
+    txt = raw.decode("utf-8")
+    # premium Telegram logo beside every t.me link (channel / cooperation / support)
+    txt = re.sub(r'(<a\b[^>]*href=\\?"https://t\.me/[^"\\]*\\?"[^>]*>)(?!\s*<svg)',
+                 lambda m: m.group(1) + _TG_SVG, txt)
+    # no duplicate support text (login footer + home/sub footers)
+    txt = txt.replace('همکاری سوپر جینکس با محمدصادق افغان<br>پشتیبانی اصلی سوپر جینکس: ',
+                      'همکاری سوپر جینکس با محمدصادق افغان<br>')
+    txt = txt.replace('Super JinX in collaboration with Mohammad Sadiq Afghan<br>Main support: ',
+                      'Super JinX in collaboration with Mohammad Sadiq Afghan<br>')
+    if name == "wait":
+        txt = txt.replace('پشتیبانی @Super_Jinx · همکار @sadiq_AFG1 · کانال رسمی t.me/Super_Jinx',
+            '<a href="https://t.me/Super_Jinx" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">'
+            + _TG_SVG + '@Super_Jinx</a> · <a href="https://t.me/sadiq_AFG1" target="_blank" rel="noopener" '
+            'style="color:inherit;text-decoration:none">' + _TG_SVG + '@sadiq_AFG1</a>')
+    if name == "ui":
+        txt = txt.replace("border-radius:12px!important}\n#jx-login-brand img", "border-radius:12px!important}#jx-login-brand img")
+        # sidebar channel item: Telegram logo instead of generic send icon
+        txt = txt.replace("a.innerHTML = I.send +", "a.innerHTML = " + repr(_TG_SVG) + " +")
+        # one eye only: do not add ours when the panel already has a native eye button
+        txt = txt.replace('if (!form.querySelector(".jx-eye")) {',
+                          'if (!form.querySelector(".jx-eye") && !pw.parentNode.querySelector("button")) {')
+        # login clean-up layer: no green frames, no circle, one eye, no duplicate logo
+        fix = (";(function(){try{var s=document.createElement('style');s.id='jx-login-fix';"
+               "s.textContent='body:has(#jx-login-brand) *{outline:none!important}"
+               "body:has(#jx-login-brand) input:focus,body:has(#jx-login-brand) button:focus-visible{outline:none!important;border-color:rgba(255,67,88,.85)!important;box-shadow:0 0 0 3px rgba(229,9,36,.25)!important}"
+               "#jx-login-brand img{border-radius:11px!important}"
+               ".jx-tg-ic{width:18px;height:18px}"
+               "#jx-login-foot a{display:inline-flex;align-items:center;gap:2px}';"
+               "document.head.appendChild(s);"
+               "function clean(){var f=document.getElementById('jx-login-foot');"
+               "if(f&&f.dataset.jxClean!=='1'){f.dataset.jxClean='1';"
+               "f.innerHTML=f.innerHTML.replace(/پشتیبانی اصلی سوپر جینکس:\\s*/g,'');}"
+               "var pw=document.querySelector('form input[type=password]');"
+               "if(pw){var eyes=pw.parentNode.querySelectorAll('button');"
+               "for(var i=1;i<eyes.length;i++)eyes[i].style.display='none';}}"
+               "clean();new MutationObserver(clean).observe(document.body,{childList:true,subtree:true});"
+               "}catch(e){}})();")
+        txt += fix
+    return txt.encode("utf-8")
+
 _CACHE = {}
 
 def get(name):
@@ -1300,7 +1351,7 @@ def get(name):
     from memory (with a pre-gzipped copy + ETag) on every request."""
     hit = _CACHE.get(name)
     if hit is None:
-        raw = zlib.decompress(base64.b85decode(_ASSETS[name]))
+        raw = _patch(name, zlib.decompress(base64.b85decode(_ASSETS[name])))
         hit = (raw, gzip.compress(raw, 6), '"' + hashlib.sha256(raw).hexdigest()[:24] + '"')
         _CACHE[name] = hit
     return hit[0]
