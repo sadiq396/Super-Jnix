@@ -363,6 +363,15 @@ class BlackTilesResponsiveGroupModalTests(unittest.TestCase):
         self.assertIn("grid-template-columns:repeat(3,minmax(0,1fr))", pages)
 
 
+class SettingsDarkerPremiumTests(unittest.TestCase):
+    def test_settings_dark_clean_logo(self):
+        pages = DASHBOARD_HTML
+        self.assertIn("settings darker clean premium", pages)
+        self.assertIn("#pg-settings .sec-hero-tile{background:linear-gradient(160deg,#111113,#070708)!important", pages)
+        self.assertIn('class="set-brand"><img src="/jinx-logo.jpg"', pages)
+        self.assertIn('sec-hero-ico"><img src="/jinx-logo.jpg"', pages)
+        self.assertIn('sec-panel-ico"><img src="/jinx-logo.jpg"', pages)
+
 if __name__ == "__main__":
     unittest.main()
 

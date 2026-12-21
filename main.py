@@ -1056,13 +1056,25 @@ def _collect_telemetry() -> dict:
     }
     if cgroup_mem_limit and cgroup_mem_current:
         mem_data["used_pct"] = round(min(100.0, cgroup_mem_current / cgroup_mem_limit * 100), 1)
+    import shutil as _sh, time as _time
+    try:
+        _du = _sh.disk_usage(str(DATA_DIR))
+        _disk = {"disk_used_mb": round(_du.used / 1048576, 1), "disk_total_mb": round(_du.total / 1048576, 1), "disk_used_pct": round(_du.used / _du.total * 100, 1) if _du.total else None}
+    except OSError:
+        _disk = {"disk_used_mb": None, "disk_total_mb": None, "disk_used_pct": None}
+    try:
+        _load1 = round(os.getloadavg()[0], 2)
+    except (OSError, AttributeError):
+        _load1 = None
+    _up = int(_time.time() - proc.create_time())
     return {
         "scope": "process_and_config_counters",
-        "cpu": {"process_pct": cpu_pct},
+        "process_uptime": f"{_up//3600:02d}:{(_up%3600)//60:02d}:{_up%60:02d}",
+        "cpu": {"process_pct": cpu_pct, "cores": os.cpu_count(), "load1": _load1},
         "mem": mem_data,
-        "storage": {"path": str(DATA_DIR), "app_files_mb": round(data_dir_bytes / 1048576, 2)},
+        "storage": {"path": str(DATA_DIR), "app_files_mb": round(data_dir_bytes / 1048576, 2), **_disk},
         "net": {"upload_mb": round(upload_bytes / 1048576, 2),
-                "download_mb": round(download_bytes / 1048576, 2),
+                "download_mb": round(download_bytes / 1048576, 2), "total_mb": round((upload_bytes+download_bytes) / 1048576, 2),
                 "source": "VLESS/XHTTP per-configuration counters"},
         "active_connections": len(connections),
         "fds": proc.num_fds() if hasattr(proc, "num_fds") else None,
