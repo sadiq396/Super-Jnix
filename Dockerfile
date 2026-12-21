@@ -28,7 +28,7 @@ COPY jinxpages.py /code/jinxpages.py
 COPY healthcheck.sh /usr/local/bin/jinx-healthcheck
 # strip Windows line endings (safe if files were edited on a phone/PC), then make executable
 RUN sed -i "s/\r$//" /entrypoint.sh /usr/local/bin/jinx-healthcheck /code/bootstrap.py /code/genpaths.py /code/guard.py /code/jinxnode.py /code/cleanip.py /etc/nginx/nginx.conf.template /etc/nginx/ws.inc /code/jinxpages.py \
- && chmod +x /entrypoint.sh /opt/pg-node/main /usr/local/bin/xray /usr/local/bin/jinx-healthcheck
+ && chmod 755 /etc/nginx/jinx && chmod 644 /etc/nginx/jinx/jinx-logo.jpg && chmod +x /entrypoint.sh /opt/pg-node/main /usr/local/bin/xray /usr/local/bin/jinx-healthcheck
 
 ENV PORT=8080 \
     UVICORN_HOST=127.0.0.1 \

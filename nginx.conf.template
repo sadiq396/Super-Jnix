@@ -23,9 +23,7 @@ http {
   upstream status { server 127.0.0.1:8101; keepalive 4;  keepalive_timeout 60s; }
   gzip on; gzip_comp_level 5; gzip_min_length 512; gzip_proxied any; gzip_vary on;
   gzip_types text/html text/css application/javascript application/json image/svg+xml text/plain text/xml application/xml;
-  # logo hotlink protection: same-domain and empty referer (direct open, Telegram
-  # preview) pass; other sites embedding the logo get 403
-  map $http_referer $jx_ref_host { "~^https?://([^/:]+)" $1; default ""; }
+  # logo is public: no referer/hotlink restriction (403 fix)
   # login / owner-endpoint rate limits, keyed by the real visitor behind Cloudflare/Railway
   map $http_cf_connecting_ip $jx_rl_key { "" $binary_remote_addr; default $http_cf_connecting_ip; }
   limit_req_zone $jx_rl_key zone=jxlogin:10m rate=10r/m;
@@ -58,7 +56,7 @@ http {
 
     # ---- main logo (v1.0): served locally, no external file ever needed in Iran ----
     location = /jinx-logo.jpg {
-      root /etc/nginx/jinx; try_files /jinx-logo.jpg =404; default_type image/jpeg;
+      alias /etc/nginx/jinx/jinx-logo.jpg; default_type image/jpeg;
       add_header Cache-Control "public, max-age=86400" always;
       add_header X-Content-Type-Options "nosniff" always;
       add_header Referrer-Policy "strict-origin-when-cross-origin" always;
