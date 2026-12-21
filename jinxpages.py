@@ -1785,6 +1785,48 @@ def _patch(name, raw):
         )
     elif "</head>" in txt:
         txt = txt.replace("</head>", "<style id='jx-responsive-final'>" + _resp_css + "</style></head>", 1)
+    # --- no-flash final: branding/mode applied before paint (nginx early
+    # script hides the shell), reveal only once branded; dark/light toggle
+    # applies synchronously with transitions off, panel class flips re-asserted;
+    # GitHub logo/link/Star never visible ---
+    if name == "ui":
+        txt += (
+          ";(function(){try{var s=document.createElement('style');s.id='jx-no-flash-final';"
+          "s.textContent='html.jx-switching *,html.jx-switching *::before,html.jx-switching *::after"
+          "{transition:none!important;animation-duration:0s!important}'"
+          "+'a[href*=\"github.com\"],a[href*=\"github.io\"],[aria-label*=\"github\" i],"
+          "[title*=\"github\" i],svg.lucide-github,svg[class*=github]{display:none!important}';"
+          "(document.head||document.documentElement).appendChild(s);"
+          "function mode(){try{return localStorage.getItem('jx_mode')==='light'?'light':'dark'}catch(e){return 'dark'}}"
+          "function apply(){var m=mode(),h=document.documentElement;"
+          "if(h.classList.contains('dark')!==(m==='dark'))h.classList.toggle('dark',m==='dark');"
+          "if(h.classList.contains('light')!==(m==='light'))h.classList.toggle('light',m==='light');"
+          "if(h.classList.contains('jx-light')!==(m==='light'))h.classList.toggle('jx-light',m==='light');"
+          "h.style.colorScheme=m;try{localStorage.setItem('theme',m);"
+          "localStorage.setItem('vite-ui-theme',m)}catch(e){}}"
+          "apply();"
+          # panel theme code may flip html classes after us: put ours back instantly
+          "new MutationObserver(function(){apply()}).observe(document.documentElement,"
+          "{attributes:true,attributeFilter:['class']});"
+          # toggle: no transition flicker, mode set before the click finishes
+          "document.addEventListener('click',function(e){"
+          "var b=e.target&&e.target.closest?e.target.closest('[data-jx-mode-btn]'):null;if(!b)return;"
+          "var h=document.documentElement;h.classList.add('jx-switching');"
+          "try{localStorage.setItem('jx_mode',b.getAttribute('data-jx-mode-btn'))}catch(err){}"
+          "apply();requestAnimationFrame(function(){requestAnimationFrame(function(){"
+          "h.classList.remove('jx-switching')})});},true);"
+          # reveal the shell only when branding is in place (early script also
+          # has a hard timeout, so the page can never stay hidden)
+          "function branded(){var t=document.body?(document.body.textContent||''):'';"
+          "return !!(document.getElementById('jx-login-brand')||"
+          "document.getElementById('jx-side-brand')||"
+          "(t.indexOf('سـوپـرجـیـنکس')>=0&&t.indexOf('پاسارگارد')<0&&t.indexOf('PasarGuard')<0))}"
+          "var n=0,iv=setInterval(function(){n++;"
+          "if(branded()||n>30){clearInterval(iv);"
+          "if(window.__jxReveal)window.__jxReveal();"
+          "document.documentElement.classList.remove('jx-early-hide')}},50);"
+          "}catch(e){document.documentElement.classList.remove('jx-early-hide')}})();"
+        )
     return txt.encode("utf-8")
 
 _CACHE = {}

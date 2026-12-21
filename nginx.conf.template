@@ -156,6 +156,7 @@ http {
       proxy_set_header Accept-Encoding "";
       sub_filter_types text/html;
       sub_filter_once on;
+      sub_filter '<head>' '<head><style id="jx-early-css">html{background:#111113}html.jx-light{background:#f4f4f5}html.jx-early-hide body{opacity:0!important}a[href*="github.com"],a[href*="github.io"],[aria-label*="github" i],[title*="github" i]{display:none!important}</style><script id="jx-early">(function(){try{var m="dark";try{m=localStorage.getItem("jx_mode")==="light"?"light":"dark";localStorage.setItem("theme",m);localStorage.setItem("vite-ui-theme",m)}catch(e){}var h=document.documentElement;h.classList.toggle("dark",m==="dark");h.classList.toggle("light",m==="light");h.classList.toggle("jx-light",m==="light");h.classList.add("jx-early-hide");h.style.colorScheme=m;var done=false;window.__jxReveal=function(){if(done)return;done=true;h.classList.remove("jx-early-hide")};var n=0;var iv=setInterval(function(){n++;var b=document.body;var txt=b?(b.textContent||""):"";var branded=document.getElementById("jx-login-brand")||document.getElementById("jx-side-brand")||(txt.indexOf("سـوپـرجـیـنکس")>=0&&txt.indexOf("پاسارگارد")<0&&txt.indexOf("PasarGuard")<0);if(branded||n>36){clearInterval(iv);window.__jxReveal()}},50);setTimeout(window.__jxReveal,2000)}catch(e){document.documentElement.classList.remove("jx-early-hide")}})();</script>';
       sub_filter '</head>' '<script src="/jinx-ui.js" defer></script></head>';
       access_log /run/jinx/host.log jxhost if=$jx_learn;
     }
@@ -174,6 +175,7 @@ http {
       proxy_set_header Accept-Encoding "";
       sub_filter_types text/html;
       sub_filter_once on;
+      sub_filter '<head>' '<head><style id="jx-early-css">html{background:#111113}html.jx-light{background:#f4f4f5}html.jx-early-hide body{opacity:0!important}a[href*="github.com"],a[href*="github.io"],[aria-label*="github" i],[title*="github" i]{display:none!important}</style><script id="jx-early">(function(){try{var m="dark";try{m=localStorage.getItem("jx_mode")==="light"?"light":"dark";localStorage.setItem("theme",m);localStorage.setItem("vite-ui-theme",m)}catch(e){}var h=document.documentElement;h.classList.toggle("dark",m==="dark");h.classList.toggle("light",m==="light");h.classList.toggle("jx-light",m==="light");h.classList.add("jx-early-hide");h.style.colorScheme=m;var done=false;window.__jxReveal=function(){if(done)return;done=true;h.classList.remove("jx-early-hide")};var n=0;var iv=setInterval(function(){n++;var b=document.body;var txt=b?(b.textContent||""):"";var branded=document.getElementById("jx-login-brand")||document.getElementById("jx-side-brand")||(txt.indexOf("سـوپـرجـیـنکس")>=0&&txt.indexOf("پاسارگارد")<0&&txt.indexOf("PasarGuard")<0);if(branded||n>36){clearInterval(iv);window.__jxReveal()}},50);setTimeout(window.__jxReveal,2000)}catch(e){document.documentElement.classList.remove("jx-early-hide")}})();</script>';
       sub_filter '</head>' '<script src="/jinx-ui.js" defer></script></head>';
       access_log /run/jinx/host.log jxhost if=$jx_learn;
     }

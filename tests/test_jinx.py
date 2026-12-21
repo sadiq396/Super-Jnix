@@ -182,6 +182,25 @@ class TestPages(unittest.TestCase):
         self.assertIn("jx-table-wrap", ui)                       # wide tables scroll in-box
         self.assertIn("meta[name=viewport]", ui)                 # phone viewport guaranteed
 
+    def test_no_flash_branding_mode_github(self):
+        nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
+        # early inline script in <head>: mode + hide shell before first paint,
+        # on both dashboard and login, with a hard reveal timeout
+        self.assertEqual(nginx.count('id="jx-early"'), 2)
+        self.assertEqual(nginx.count("jx-early-hide"), 8)
+        self.assertIn('localStorage.getItem("jx_mode")', nginx)
+        self.assertIn("setTimeout(window.__jxReveal,2000)", nginx)
+        self.assertIn('a[href*="github.com"]', nginx)           # GitHub hidden pre-paint
+        self.assertLess(nginx.index('id="jx-early"'), nginx.index('src="/jinx-ui.js"'))
+        ui = jinxpages.get("ui").decode()
+        self.assertIn("jx-no-flash-final", ui)
+        self.assertIn("html.jx-switching *", ui)                 # toggle: no transition flicker
+        self.assertIn("[data-jx-mode-btn]", ui)
+        self.assertIn("attributeFilter:['class']", ui)           # panel class flips re-asserted
+        self.assertIn("__jxReveal", ui)                          # reveal once branded
+        self.assertIn("svg.lucide-github", ui)                   # GitHub logo gone
+        self.assertGreater(ui.rindex("jx-no-flash-final"), ui.rindex("jx-responsive-final"))
+
 if __name__ == "__main__":
     unittest.main()
 
