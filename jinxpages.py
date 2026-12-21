@@ -1331,7 +1331,7 @@ def _patch(name, raw):
     _sample_css = (
       ":root{--jx-bg:#0b0b0c;--jx-side:#121214;--jx-card:#161618;--jx-frame:#2b2b2f;--jx-frame2:#3a3a3f}"
       "html:not(.jx-light),html:not(.jx-light) body{background:#070708!important;background-image:none!important;color:#f4f4f5!important}"
-      "html:not(.jx-light) aside,html:not(.jx-light) [data-sidebar=sidebar],html:not(.jx-light) [class*=sidebar]{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012)),#121214!important;border-color:#26262a!important;box-shadow:inset 1px 0 0 rgba(255,255,255,.05)!important;backdrop-filter:blur(18px) saturate(1.15)!important}"
+      "html:not(.jx-light) aside,html:not(.jx-light) [data-sidebar=sidebar],html:not(.jx-light) [data-slot=sidebar]{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012)),#121214!important;border-color:#26262a!important;box-shadow:inset 1px 0 0 rgba(255,255,255,.05)!important;backdrop-filter:blur(18px) saturate(1.15)!important}"
       "html:not(.jx-light) header,html:not(.jx-light) nav{background:rgba(18,18,20,.88)!important;border-color:#26262a!important;backdrop-filter:blur(18px)!important}"
       "html:not(.jx-light) [class*=card],html:not(.jx-light) [class*=dialog],html:not(.jx-light) [class*=popover],html:not(.jx-light) [class*=sheet],html:not(.jx-light) .pg-ok,html:not(.jx-light) .jx-login-form{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015)),#161618!important;border:1px solid #2b2b2f!important;border-radius:10px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 16px 38px -20px rgba(0,0,0,.9)!important;backdrop-filter:blur(18px) saturate(1.15)!important}"
       "html:not(.jx-light) button,html:not(.jx-light) a[role=button]{background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.02)),#19191c!important;color:#f4f4f5!important;border:1px solid #333338!important;border-radius:8px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.09)!important;backdrop-filter:blur(14px)!important}"
@@ -1487,7 +1487,7 @@ def _patch(name, raw):
     # --- photo match (239404): original dark charcoal everywhere ---
     _photo_css = (
       "html:not(.jx-light),html:not(.jx-light) body{background:#111113!important;background-image:none!important;color:#f4f4f5!important}"
-      "html:not(.jx-light) aside,html:not(.jx-light) [data-sidebar=sidebar],html:not(.jx-light) [class*=sidebar]{background:#141416!important;border-color:#26262a!important}"
+      "html:not(.jx-light) aside,html:not(.jx-light) [data-sidebar=sidebar],html:not(.jx-light) [data-slot=sidebar]{background:#141416!important;border-color:#26262a!important}"
       "html:not(.jx-light) header,html:not(.jx-light) nav{background:rgba(20,20,22,.92)!important;border-color:#26262a!important}"
       "html:not(.jx-light) [class*=card],html:not(.jx-light) [class*=dialog],html:not(.jx-light) [class*=popover],html:not(.jx-light) [class*=sheet],html:not(.jx-light) .pg-ok{background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.01)),#1a1a1c!important;border:1px solid #2c2c30!important;border-radius:10px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 16px 38px -22px rgba(0,0,0,.9)!important;backdrop-filter:blur(16px) saturate(1.12)!important}"
       "html:not(.jx-light) input,html:not(.jx-light) select,html:not(.jx-light) textarea{background:#1f1f22!important;border:1px solid #2e2e33!important;border-radius:9px!important;color:#f4f4f5!important}"
@@ -1589,7 +1589,7 @@ def _patch(name, raw):
                           "a[href*='github.com']{display:inline-flex!important}</style></head>", 1)
     # --- sidebar final: dark charcoal glass, compact tidy menu (no white
     # items, no huge gaps) -- appended last so it wins on every page ---
-    _side = ("html:not(.jx-light) :is(aside,[data-sidebar],[data-slot^=sidebar],[class*=sidebar])")
+    _side = ("html:not(.jx-light) :is(aside,[data-slot=sidebar],[data-sidebar=sidebar])")
     _sidebar_css = (
       _side + "{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01)),#101012!important;"
       "border-color:#26262a!important;color:#dcdce0!important;backdrop-filter:blur(18px) saturate(1.12)!important}"
@@ -1742,14 +1742,13 @@ def _patch(name, raw):
       "table{table-layout:auto!important}table :is(th,td){padding:8px 10px!important;font-size:13px!important}}"
       # tablet
       "@media(max-width:1023px){main,[role=main]{padding-inline:12px!important}"
-      "table{table-layout:fixed!important}table :is(th,td){overflow:hidden!important;text-overflow:ellipsis!important}}"
+      "table{table-layout:auto!important}}"
       # phone: everything fits the screen width, compact frames
       "@media(max-width:768px){"
       "html{font-size:14px!important}"
-      "main,[role=main]{padding:8px!important;width:100%!important}"
+      "main,[role=main]{padding:8px!important}"
       "header{max-width:100%!important;padding-inline:8px!important}"
-      ":is(aside,[data-sidebar],[data-slot^=sidebar],[class*=sidebar]){width:min(84vw,300px)!important;max-width:84vw!important}"
-      "table{table-layout:fixed!important;width:100%!important}"
+      "table{width:100%!important}"
       "table :is(th,td){padding:6px 4px!important;font-size:11.5px!important;line-height:1.35!important;"
       "white-space:normal!important;overflow:hidden!important;text-overflow:ellipsis!important;word-break:break-word!important}"
       "table :is(th,td) :is(span,div,p,a){max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important}"
@@ -1865,7 +1864,8 @@ def _patch(name, raw):
           "var v=(n.nodeValue||'').trim();"
           "if(/pasarguard|پاسارگارد/i.test(v)&&!/^(pasarguard|پاسارگارد)$/i.test(v)){"
           "n.nodeValue=n.nodeValue.replace(/pasarguard/gi,'سـوپـرجـیـنکس').replace(/پاسارگارد/g,'سـوپـرجـیـنکس');return;}"
-          "var b=box(e);if(b&&b!==document.body&&b!==document.documentElement&&!keep(T(b)))b.remove();});"
+          "var b=box(e);if(b&&b!==document.body&&b!==document.documentElement&&!keep(T(b)))b.remove();"
+          "else if(e&&!/تلگرام/i.test(T(e)))e.remove();});"
           "}catch(e){}}"
           "kill();new MutationObserver(function(){kill()}).observe(document.documentElement,"
           "{childList:true,subtree:true,characterData:true});setInterval(kill,700);"
@@ -1944,77 +1944,41 @@ def _patch(name, raw):
     # page zoomed/cut, black strip, huge sidebar gaps, table truncated,
     # cards frameless). Appended LAST so it wins over every earlier layer.
     _fit_css = (
-      "html,body,#root{width:100%!important;max-width:100vw!important;overflow-x:clip!important;margin:0!important}"
-      "body,#root{min-height:100dvh!important}"
-      "#root>*,body>*{min-width:0!important;max-width:100vw!important}"
-      ":is([data-slot=sidebar-wrapper],[class*=sidebar-wrapper]){display:flex!important;width:100%!important;max-width:100vw!important;min-width:0!important}"
-      "main,[role=main]{flex:1 1 auto!important;min-width:0!important;width:auto!important;max-width:100%!important;overflow-x:clip!important}"
-      ".container,[class*=container]{max-width:100%!important;padding-inline:10px!important;margin-inline:auto!important}"
-      # framed compact cards everywhere (not frameless black blocks)
+      # SAFE layer only: never size html/body/#root/wrapper/main/sidebar --
+      # the panel's own responsive layout owns widths (forcing them squeezed
+      # the app into a ~260px column because a broad sidebar selector matched
+      # sidebar-wrapper/inset/gap).
+      "body{overflow-x:clip!important}"
+      "main,[role=main]{min-width:0!important}"
+      "img,video,canvas{max-width:100%!important}"
+      # framed cards
       "html:not(.jx-light) :is([data-slot=card],[class*=card]){background:#141416!important;"
-      "border:1px solid #2c2c30!important;border-radius:10px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)!important;"
-      "min-width:0!important;max-width:100%!important;overflow:hidden!important}"
+      "border:1px solid #2c2c30!important;border-radius:10px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)!important;min-width:0!important}"
       ":is([data-slot=card-header],[data-slot=card-content],[data-slot=card-footer]){padding:10px 12px!important;min-width:0!important}"
-      # sidebar: compact tidy, no huge gaps, footer pinned bottom
-      + _side + " :is([data-slot=sidebar-inner],[data-sidebar=sidebar],[data-slot=sidebar-content],[data-sidebar=content])"
-      "{display:flex!important;flex-direction:column!important;justify-content:flex-start!important;gap:2px!important;min-height:0!important}"
-      + _side + " :is([data-slot=sidebar-content],[data-sidebar=content]){flex:0 1 auto!important;overflow-y:auto!important}"
-      + _side + " :is([data-slot=sidebar-group],[data-sidebar=group]){display:flex!important;flex-direction:column!important;gap:2px!important;padding:4px 6px!important;margin:0!important}"
-      + _side + " :is([data-slot=sidebar-menu],[data-sidebar=menu],ul,ol){display:flex!important;flex-direction:column!important;gap:2px!important;padding:0 4px!important;margin:0!important}"
-      + _side + " :is(a,button,[role=menuitem]):not([role=switch]){min-height:36px!important;height:36px!important;"
-      "padding:6px 10px!important;font-size:13px!important;display:flex!important;align-items:center!important;gap:8px!important;width:100%!important}"
-      + _side + " :is([data-slot=sidebar-footer],[data-sidebar=footer]){margin-top:auto!important;padding:8px!important;gap:4px!important}"
-      # small buttons, tiny gaps: kill justify-between/flex-grow spacing
-      + _side + " *{--sidebar-menu-button-height:36px!important}"
-      + _side + " :is([data-slot=sidebar-content],[data-sidebar=content],[data-slot=sidebar-group],[data-sidebar=group],"
-      "[data-slot=sidebar-menu],[data-sidebar=menu],[data-slot=sidebar-inner],[data-sidebar=sidebar])"
-      "{justify-content:flex-start!important;align-content:flex-start!important;flex-grow:0!important;gap:3px!important}"
+      # sidebar compact: ALL main + custom items 36px, gap 3, no spreading
+      + _side + " :is([data-slot=sidebar-inner],[data-sidebar=sidebar],[data-slot=sidebar-content],[data-sidebar=content],"
+      "[data-slot=sidebar-group],[data-sidebar=group],[data-slot=sidebar-menu],[data-sidebar=menu],ul,ol,nav)"
+      "{display:flex!important;flex-direction:column!important;justify-content:flex-start!important;"
+      "align-content:flex-start!important;gap:3px!important}"
+      + _side + " :is([data-slot=sidebar-group],[data-sidebar=group]){flex:none!important;padding:4px 6px!important;margin:0!important}"
+      + _side + " :is([data-slot=sidebar-menu],[data-sidebar=menu],ul,ol){padding:0 4px!important;margin:0!important}"
       + _side + " :is(li,[data-slot=sidebar-menu-item],[data-sidebar=menu-item]){height:auto!important;min-height:0!important;margin:0!important;padding:0!important;flex:none!important}"
-      + _side + " :is([data-slot=sidebar-menu-button],[data-sidebar=menu-button],[data-slot=sidebar-group-label],[data-sidebar=group-label])"
-      "{min-height:0!important;height:auto!important;margin:0!important}"
-      + _side + " :is([data-slot=sidebar-group-label],[data-sidebar=group-label]){padding:6px 10px 2px!important;font-size:11px!important;line-height:1.3!important}"
-      + _side + " :is(a,button,[role=menuitem],[data-slot=sidebar-menu-button]):not([role=switch])"
+      + _side + " :is([data-slot=sidebar-group-label],[data-sidebar=group-label]){padding:6px 10px 2px!important;margin:0!important;font-size:11px!important;line-height:1.3!important;height:auto!important;min-height:0!important}"
+      + _side + " :is(a,button,[role=menuitem],[data-slot=sidebar-menu-button],[data-sidebar=menu-button]):not([role=switch])"
       "{height:36px!important;min-height:36px!important;max-height:36px!important;padding:5px 10px!important;"
-      "font-size:13px!important;line-height:1.2!important;border:1px solid transparent!important;border-radius:8px!important;flex:none!important}"
+      "font-size:13px!important;line-height:1.2!important;display:flex!important;align-items:center!important;gap:8px!important;"
+      "border:1px solid transparent!important;border-radius:8px!important;flex:none!important;margin:0!important}"
       + _side + " :is([data-active=true],[aria-current=page],[aria-current=true],.active)"
       "{border:1px solid #38383e!important;background:#242428!important}"
+      + _side + " :is([data-slot=sidebar-footer],[data-sidebar=footer]){margin-top:auto!important;padding:8px!important;gap:3px!important;display:flex!important;flex-direction:column!important}"
       + _side + " svg{width:17px!important;height:17px!important;flex:none!important}"
-      # header fits one line
-      "header{width:100%!important;max-width:100vw!important;min-height:48px!important;height:auto!important;"
-      "padding:6px 10px!important;display:flex!important;align-items:center!important;gap:8px!important;overflow:hidden!important}"
-      "header img{width:34px!important;height:34px!important;flex:none!important}"
-      "header :is(h1,h2,span,p){white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important}"
-      # grids reflow instead of forcing desktop columns off-screen
-      "main .grid,[role=main] .grid{display:grid!important;gap:8px!important;min-width:0!important;max-width:100%!important}"
-      "@media(min-width:1024px){main,[role=main]{padding:16px 20px!important}"
-      "main .grid,[role=main] .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))!important}"
-      + _side + "{width:260px!important;max-width:260px!important}"
-      "table{width:100%!important;table-layout:auto!important}}"
-      "@media(max-width:1023px){"
-      "main .grid,[role=main] .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))!important}}"
-      "@media(max-width:768px){"
-      # kill the reserved sidebar strip that shifted/cut the page on phones
-      ":is([data-slot=sidebar-gap],[data-slot=sidebar-inset]){display:none!important;width:0!important;min-width:0!important}"
-      "main,[role=main]{width:100vw!important;max-width:100vw!important;margin:0!important;padding:8px!important}"
-      + _side + "{width:min(82vw,300px)!important;max-width:82vw!important;height:100dvh!important;overflow-y:auto!important}"
-      "main .grid,[role=main] .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}"
-      "main :is(section,article,form){max-width:100%!important;min-width:0!important}"
-      "h1{font-size:19px!important;line-height:1.3!important}h2{font-size:16px!important}h3{font-size:14px!important}"
-      # table scrolls inside its own framed box, never truncated by screen
-      ".jx-table-wrap{display:block!important;width:100%!important;max-width:100%!important;overflow-x:auto!important;"
-      "overflow-y:hidden!important;-webkit-overflow-scrolling:touch!important;border:1px solid #2c2c30!important;"
-      "border-radius:10px!important;background:#101012!important}"
-      ".jx-table-wrap table{width:max-content!important;min-width:100%!important;table-layout:auto!important;border-collapse:separate!important;border-spacing:0!important}"
-      ".jx-table-wrap table :is(th,td){white-space:nowrap!important;padding:7px 9px!important;font-size:12px!important;max-width:220px!important;overflow:hidden!important;text-overflow:ellipsis!important}"
-      # toolbars/search wrap and fit
-      ":is([class*=toolbar],[role=toolbar]){display:flex!important;flex-wrap:wrap!important;gap:6px!important;max-width:100%!important}"
-      "input[type=search],input[placeholder*=جستجو]{flex:1 1 130px!important;min-width:0!important;width:auto!important}"
-      "button,[role=button]{min-height:32px!important;padding:5px 9px!important;font-size:12px!important}"
-      "[role=dialog],[class*=dialog],[class*=sheet],[class*=popover]{max-width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px)!important;overflow:auto!important}"
-      "}"
-      "@media(max-width:420px){main,[role=main]{padding:6px!important}"
-      "main .grid,[role=main] .grid{gap:6px!important}"
-      ":is([data-slot=card-header],[data-slot=card-content],[data-slot=card-footer]){padding:8px 9px!important}}"
+      # table scrolls in own framed box on phone; natural on laptop
+      ".jx-table-wrap{display:block;max-width:100%!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch}"
+      "@media(max-width:768px){.jx-table-wrap{border:1px solid #2c2c30!important;border-radius:10px!important;background:#101012!important}"
+      ".jx-table-wrap table{width:max-content!important;min-width:100%!important}"
+      ".jx-table-wrap table :is(th,td){white-space:nowrap!important;padding:7px 9px!important;font-size:12px!important}"
+      "button,[role=button]{min-height:32px!important}"
+      "[role=dialog],[class*=dialog],[class*=sheet],[class*=popover]{max-width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px)!important;overflow:auto!important}}"
     )
     if name == "ui":
         txt += (

@@ -174,8 +174,7 @@ class TestPages(unittest.TestCase):
             self.assertIn("@media(max-width:768px)", t, name)    # phone
             self.assertIn("@media(min-width:1024px)", t, name)   # laptop
             self.assertIn("overflow-x:clip!important", t, name)  # nothing half/cut
-            self.assertIn("table{table-layout:fixed!important;width:100%!important}", t, name)
-            self.assertIn("width:min(84vw,300px)!important", t, name)  # sidebar fits phone
+            self.assertNotIn("table-layout:fixed", t, name)  # fixed layout cut text
             self.assertIn("min-height:30px!important", t, name)  # compact frames
             self.assertGreater(t.rindex("jx-responsive-final"), t.rindex("jx-star-kill-final"), name)
         ui = jinxpages.get("ui").decode()
@@ -184,13 +183,20 @@ class TestPages(unittest.TestCase):
         # fit-final (user screenshots): no cut/zoom, compact sidebar, framed cards
         self.assertIn("jx-fit-final", ui)
         self.assertGreater(ui.rindex("jx-fit-final"), ui.rindex("jx-login-fa-final"))
-        self.assertIn("width:100vw!important;max-width:100vw!important;margin:0!important", ui)
-        self.assertIn("[data-slot=sidebar-gap]", ui)             # reserved strip killed on phone
+        # harmful fit rules must never return: no forced widths on shell/main,
+        # no hiding sidebar-inset (that IS the main content), no grid override
+        # broad sidebar selector must never carry a width (wrapper/inset/gap)
+        self.assertNotIn("[class*=sidebar]){width:", ui)
+        self.assertNotIn("[data-slot^=sidebar]){width:", ui)
+        for bad in ("width:100vw!important", "[data-slot=sidebar-inset]",
+                    "[data-slot=sidebar-gap]", "main .grid", "width:260px!important",
+                    "max-width:82vw", "max-width:84vw"):
+            self.assertNotIn(bad, ui, bad)
+        self.assertIn("gap:3px!important", ui)                   # sidebar gap 3
         self.assertIn("justify-content:flex-start!important", ui)  # no huge sidebar gaps
         self.assertIn("height:36px!important", ui)               # compact sidebar items
         self.assertIn("border:1px solid #2c2c30!important", ui)  # framed cards/table box
         self.assertIn("width:max-content!important;min-width:100%!important", ui)  # table scrolls in frame
-        self.assertIn("repeat(2,minmax(0,1fr))", ui)             # phone stat grid fits
         self.assertIn("m.content='width=device-width,initial-scale=1,viewport-fit=cover'", ui)
 
     def test_no_flash_branding_mode_github(self):
