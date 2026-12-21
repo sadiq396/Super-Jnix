@@ -1554,6 +1554,38 @@ def _patch(name, raw):
                 "s.textContent=" + repr(_tidy_css) + ";document.head.appendChild(s)}catch(e){}})();")
     elif "</head>" in txt:
         txt = txt.replace("</head>", "<style id='jx-tidy-final'>" + _tidy_css + "</style></head>", 1)
+    # --- final polish: tidy table/buttons, less white, no visible usernames ---
+    txt = txt.replace("@sadiq_AFG1", "همکاری").replace("@Super_Jinx", "کانال تلگرام")
+    _polish_css = (
+      "html:not(.jx-light) body{color:#dcdce0!important}"
+      "html:not(.jx-light) h1,html:not(.jx-light) h2,html:not(.jx-light) h3{color:#e8e8ea!important;font-weight:750!important}"
+      "html:not(.jx-light) p,html:not(.jx-light) span,html:not(.jx-light) td,html:not(.jx-light) li{color:inherit}"
+      "html:not(.jx-light) table{border-collapse:separate!important;border-spacing:0!important;width:100%!important}"
+      "html:not(.jx-light) thead th{background:#141416!important;border:0!important;border-bottom:1px solid #2c2c30!important;border-radius:0!important;box-shadow:none!important;color:#b9b9c0!important;font-size:12px!important;padding:10px!important;white-space:nowrap!important}"
+      "html:not(.jx-light) tbody td{background:transparent!important;border:0!important;border-bottom:1px solid #1f1f22!important;padding:9px 10px!important;color:#dedee2!important}"
+      "html:not(.jx-light) tbody tr:hover td{background:rgba(255,255,255,.025)!important}"
+      "html:not(.jx-light) button:not([role=switch]):has(>svg:only-child){width:36px!important;min-width:36px!important;padding:0!important;display:inline-grid!important;place-items:center!important}"
+      "html:not(.jx-light) input[type=checkbox],html:not(.jx-light) input[type=radio]{accent-color:#4f7fe0!important;width:16px!important;height:16px!important;opacity:.85}"
+      "html:not(.jx-light) button[role=switch].jx-wifi-switch{width:52px!important;height:28px!important;min-width:52px!important}"
+      "html:not(.jx-light) button[role=switch].jx-wifi-switch span{width:24px!important;height:24px!important;background:linear-gradient(180deg,#e8e8ea,#c9c9cf)!important}"
+      "img[alt='سـوپـرجـیـنکس']{box-shadow:0 0 0 1px #3a3a40,0 8px 20px -10px rgba(91,141,239,.65)!important}"
+      "html:not(.jx-light) a{color:#c7d7f8!important}"
+      "html:not(.jx-light) aside a,html:not(.jx-light) nav a,html:not(.jx-light) #jx-login-foot a{color:#e4e4e7!important}"
+    )
+    if name == "ui":
+        txt += (";(function(){try{var s=document.createElement('style');s.id='jx-polish-final';"
+                "s.textContent=" + repr(_polish_css) + ";document.head.appendChild(s);"
+                "function fix(){var els=document.querySelectorAll('span,div,a,p,h1,h2');"
+                "for(var i=0;i<els.length;i++){var e=els[i];"
+                "if(e.children.length===0&&e.textContent&&e.textContent.indexOf('سوپرچینکس')>=0)"
+                "e.textContent=e.textContent.replace(/سوپرچینکس/g,'سـوپـرجـیـنکس');}}"
+                "fix();new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});"
+                "}catch(e){}})();")
+    elif "</head>" in txt:
+        # app-download links (github releases) stay usable on the sub page;
+        # only panel branding/GitHub buttons are hidden (ui layer above)
+        txt = txt.replace("</head>", "<style id='jx-polish-final'>" + _polish_css +
+                          "a[href*='github.com']{display:inline-flex!important}</style></head>", 1)
     return txt.encode("utf-8")
 
 _CACHE = {}

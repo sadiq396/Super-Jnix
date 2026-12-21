@@ -19,7 +19,7 @@ class TestPages(unittest.TestCase):
 
     def test_credits_present(self):
         ui = jinxpages.get("ui").decode()
-        for needle in ("@Super_Jinx", "@sadiq_AFG1", "https://t.me/Super_Jinx", "سـوپـرجـیـنکس", "ᵛ¹.⁰"):
+        for needle in ("کانال تلگرام", "همکاری", "https://t.me/Super_Jinx", "سـوپـرجـیـنکس", "ᵛ¹.⁰"):
             self.assertIn(needle, ui)
 
     def test_red_glass_no_gold_pink(self):
@@ -124,6 +124,12 @@ class TestPages(unittest.TestCase):
         ui = jinxpages.get("ui").decode()
         self.assertIn("jx-wifi-premium", ui); self.assertIn("jx-wifi-pulse", ui)
         self.assertIn("jx-tidy-final", ui); self.assertIn("min-height:36px", ui)
+        self.assertIn("jx-polish-final", ui)
+        for name in ("home", "wait", "sub", "ui"):
+            t = jinxpages.get(name).decode()
+            self.assertNotIn("@sadiq_AFG1", t, name)   # cooperation only, no username
+            self.assertNotIn("@Super_Jinx", t, name)
+            self.assertIn("همکاری", t, name)
 
 if __name__ == "__main__":
     unittest.main()
