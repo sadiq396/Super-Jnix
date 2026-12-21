@@ -58,10 +58,6 @@ http {
 
     # ---- main logo (v1.0): served locally, no external file ever needed in Iran ----
     location = /jinx-logo.jpg {
-      set $jx_bad 0;
-      if ($jx_ref_host != "") { set $jx_bad 1; }
-      if ($jx_ref_host = $host) { set $jx_bad 0; }
-      if ($jx_bad) { return 403; }
       root /etc/nginx/jinx; try_files /jinx-logo.jpg =404; default_type image/jpeg;
       add_header Cache-Control "public, max-age=86400" always;
       add_header X-Content-Type-Options "nosniff" always;

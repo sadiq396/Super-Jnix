@@ -50,6 +50,13 @@ class TestPages(unittest.TestCase):
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertIn("rewrite ^ /wait break; proxy_pass http://pages;", nginx)
         self.assertNotIn("t.me/Jinx_ad", nginx)
+        # GitHub/Star + moon toggle removed completely; one small logo; logo route must not 403
+        self.assertIn('a[href*="github.com"]', ui)
+        self.assertIn("lucide-(moon|sun)", ui)
+        self.assertIn("width:36px!important;height:36px!important", ui)
+        self.assertNotIn("jx_bad", nginx)
+        self.assertIn("location = /jinx-logo.jpg", nginx)
+        self.assertIn("default_type image/jpeg", nginx)
 
     def test_ten_configs(self):
         src = open(os.path.join(ROOT, "bootstrap.py"), encoding="utf-8").read()
