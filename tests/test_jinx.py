@@ -112,10 +112,17 @@ class TestPages(unittest.TestCase):
         self.assertNotIn("@Super_Jinx", foot)                   # no username shown
         self.assertNotIn("@sadiq_AFG1", foot)
 
-    def test_ten_configs(self):
+    def test_twenty_configs(self):
         src = open(os.path.join(ROOT, "bootstrap.py"), encoding="utf-8").read()
         self.assertIn("/nova/", src); self.assertIn("/titan/", src)
-        self.assertEqual(len(re.findall(r'\("JX-[A-Z]', src)), 7)  # 7 main + 3 Shield = 10
+        self.assertEqual(len(re.findall(r'\("JX-[A-Z]', src)), 14)  # 14 main + 6 Shield = 20
+        self.assertEqual(src.count("🛡 𝗦𝗵𝗶𝗲𝗹𝗱") + src.count("🛡 𝗣𝗿𝗼 𝗦𝗵𝗶𝗲𝗹𝗱"), 6)
+        gp = open(os.path.join(ROOT, "genpaths.py"), encoding="utf-8").read()
+        for tag in ("JX-VLESS-WS-4", "JX-TROJAN-WS-2", "JX-VMESS-HU", "JX-VLESS-HU-2",
+                    "JX-TROJAN-HU-2", "JX-VLESS-WS-5", "JX-VMESS-WS-2"):
+            self.assertIn(tag, gp)  # new paths auto-added on upgrade, old kept
+        ui = jinxpages.get("ui").decode()
+        self.assertIn("jx-wifi-premium", ui); self.assertIn("jx-wifi-pulse", ui)
 
 if __name__ == "__main__":
     unittest.main()

@@ -1515,6 +1515,27 @@ def _patch(name, raw):
                 "}catch(e){}})();")
     elif "</head>" in txt:
         txt = txt.replace("</head>", "<style id='jx-photo-final'>" + _photo_css + "</style></head>", 1)
+    # --- premium wifi/status switch: glass pill, glowing wifi icon ---
+    _wifi_css = (
+      "@keyframes jx-wifi-pulse{0%,100%{filter:drop-shadow(0 0 2px rgba(74,222,128,.9))}50%{filter:drop-shadow(0 0 7px rgba(74,222,128,1))}}"
+      "button[role=switch].jx-wifi-switch{width:54px!important;height:29px!important;min-width:54px!important;border-radius:15px!important;padding:2px!important;position:relative!important;overflow:hidden!important;transition:all .25s ease!important;backdrop-filter:blur(10px)!important}"
+      "button[role=switch][aria-checked=true].jx-wifi-switch{background:linear-gradient(135deg,#22c55e,#15803d)!important;border:1px solid #4ade80!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -8px 14px rgba(0,0,0,.28),0 6px 18px -6px rgba(34,197,94,.85)!important}"
+      "button[role=switch][aria-checked=false].jx-wifi-switch{background:linear-gradient(135deg,#dc2626,#7f1d1d)!important;border:1px solid #f87171!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -8px 14px rgba(0,0,0,.32),0 6px 18px -6px rgba(220,38,38,.8)!important}"
+      "button[role=switch].jx-wifi-switch span{background:linear-gradient(180deg,#fff,#d4d4d8)!important;border-radius:12px!important;box-shadow:0 2px 7px rgba(0,0,0,.45),inset 0 1px 0 #fff!important;display:grid!important;place-items:center!important}"
+      "button[role=switch].jx-wifi-switch svg.lucide-wifi,button[role=switch].jx-wifi-switch svg[class*=wifi]{width:17px!important;height:17px!important;stroke:#14532d!important;stroke-width:2.6!important;animation:jx-wifi-pulse 1.8s ease-in-out infinite!important}"
+      "button[role=switch][aria-checked=false].jx-wifi-switch svg{stroke:#7f1d1d!important;animation:none!important;opacity:.85!important}"
+      ".jx-status-on svg[class*=wifi]{color:#4ade80!important;filter:drop-shadow(0 0 5px rgba(74,222,128,.95))!important}"
+      ".jx-status-off svg[class*=wifi]{color:#f87171!important;filter:drop-shadow(0 0 5px rgba(248,113,113,.9))!important}"
+    )
+    if name == "ui":
+        txt += (";(function(){try{var s=document.createElement('style');s.id='jx-wifi-premium';"
+                "s.textContent=" + repr(_wifi_css) + ";document.head.appendChild(s);"
+                "function tag(){var els=document.querySelectorAll('button[role=switch]');"
+                "for(var i=0;i<els.length;i++){els[i].classList.add('jx-wifi-switch');}}"
+                "tag();new MutationObserver(tag).observe(document.body,{childList:true,subtree:true});"
+                "}catch(e){}})();")
+    elif "</head>" in txt:
+        txt = txt.replace("</head>", "<style id='jx-wifi-premium'>" + _wifi_css + "</style></head>", 1)
     return txt.encode("utf-8")
 
 _CACHE = {}

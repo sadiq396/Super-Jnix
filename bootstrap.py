@@ -41,18 +41,26 @@ INBOUNDS = [
     ("JX-TROJAN-WS",  "trojan", 10003, "ws",          "/live/",   "safari",  "🔥 𝗙𝗶𝗿𝗲",     "std"),
     ("JX-VMESS-WS",   "vmess",  10004, "ws",          "/gw/",     "edge",    "💎 𝗗𝗶𝗮𝗺𝗼𝗻𝗱", "std"),
     ("JX-VLESS-HU",   "vless",  10005, "httpupgrade", "/cdn/",    "ios",     "🌙 𝗡𝗶𝗴𝗵𝘁",    "std"),
-    # v1.0: 7 main + 3 Shield = 10 configs in every subscription
     ("JX-VLESS-WS-3", "vless",  10006, "ws",          "/nova/",   "safari",  "✨ 𝗡𝗼𝘃𝗮",     "std"),
     ("JX-TROJAN-HU",  "trojan", 10007, "httpupgrade", "/titan/",  "chrome",  "⚔ 𝗧𝗶𝘁𝗮𝗻",    "std"),
+    # 20 configs in every subscription: 14 main + 6 Shield (ports 10021+ keep clear of clean-IP twins 10011-10017)
+    ("JX-VLESS-WS-4", "vless",  10021, "ws",          "/bolt/",   "android", "⚡ 𝗕𝗼𝗹𝘁",     "std"),
+    ("JX-TROJAN-WS-2","trojan", 10022, "ws",          "/storm/",  "firefox", "🌩 𝗦𝘁𝗼𝗿𝗺",    "std"),
+    ("JX-VMESS-HU",   "vmess",  10023, "httpupgrade", "/crown/",  "chrome",  "👑 𝗖𝗿𝗼𝘄𝗻",    "std"),
+    ("JX-VLESS-HU-2", "vless",  10024, "httpupgrade", "/ghost/",  "ios",     "👻 𝗚𝗵𝗼𝘀𝘁",    "std"),
+    ("JX-TROJAN-HU-2","trojan", 10025, "httpupgrade", "/orbit/",  "edge",    "🛰 𝗢𝗿𝗯𝗶𝘁",    "std"),
+    ("JX-VLESS-WS-5", "vless",  10026, "ws",          "/blaze/",  "safari",  "🔥 𝗕𝗹𝗮𝘇𝗲",    "std"),
+    ("JX-VMESS-WS-2", "vmess",  10027, "ws",          "/wave/",   "android", "🌊 𝗪𝗮𝘃𝗲",     "std"),
 ]
 EARLY_DATA = "?ed=2560"
 # "Shield" twins: the same config with the TLS hello cut in small pieces (fragment). It gets through on
 # operators / cities where the plain one is slow or blocked (SNI filtering). Normal ones stay untouched.
-SHIELD = {"JX-VLESS-WS-1": "🛡 𝗣𝗿𝗼 𝗦𝗵𝗶𝗲𝗹𝗱", "JX-VLESS-WS-2": "🛡 𝗦𝗵𝗶𝗲𝗹𝗱", "JX-VLESS-HU": "🛡 𝗦𝗵𝗶𝗲𝗹𝗱 𝗡𝗶𝗴𝗵𝘁"}
+SHIELD = {"JX-VLESS-WS-1": "🛡 𝗣𝗿𝗼 𝗦𝗵𝗶𝗲𝗹𝗱", "JX-VLESS-WS-2": "🛡 𝗦𝗵𝗶𝗲𝗹𝗱", "JX-VLESS-HU": "🛡 𝗦𝗵𝗶𝗲𝗹𝗱 𝗡𝗶𝗴𝗵𝘁",
+          "JX-TROJAN-WS": "🛡 𝗦𝗵𝗶𝗲𝗹𝗱 𝗙𝗶𝗿𝗲", "JX-VMESS-WS": "🛡 𝗦𝗵𝗶𝗲𝗹𝗱 𝗗𝗶𝗮𝗺𝗼𝗻𝗱", "JX-VLESS-WS-3": "🛡 𝗦𝗵𝗶𝗲𝗹𝗱 𝗡𝗼𝘃𝗮"}
 SHIELD_MARK = "🛡"
 FRAGMENT = {"xray": {"packets": "tlshello", "length": "100-200", "interval": "10-20"}}
 # clean IP twins: the same 7 configs on their own inbounds, so they can live in their own group
-IP_INBOUNDS = [(t + "-IP", pr, po + 10, n, pa, fp, nm, "ip") for (t, pr, po, n, pa, fp, nm, g) in INBOUNDS]
+IP_INBOUNDS = [(t + "-IP", pr, po + 10, n, pa, fp, nm, "ip") for (t, pr, po, n, pa, fp, nm, g) in INBOUNDS[:7]]
 try:
     _P = json.load(open(f"{DATA}/paths.json"))
     INBOUNDS = [(t, pr, po, n, _P.get(t, pa), fp, nm, g) for (t, pr, po, n, pa, fp, nm, g) in INBOUNDS]
@@ -419,8 +427,8 @@ def clean_ip_on():
     except Exception: return False
 
 def ensure_groups():
-    """v1.0: ♛ Royal and ◆ Prime both carry ALL 7 inbounds, so every subscription (either plan)
-    shows the same 10 configs (7 main + 3 Shield); the plans differ by template volume/days, not configs.
+    """♛ Royal and ◆ Prime both carry ALL 14 inbounds, so every subscription (either plan)
+    shows the same 20 configs (14 main + 6 Shield); the plans differ by template volume/days, not configs.
     ◈ Phantom -> the 7 clean IP twins (created by itself as soon as the owner saves a clean IP list).
     Old names are renamed in place and tags are widened in place, so existing users keep their group
     and simply gain the new configs on upgrade."""
@@ -732,7 +740,7 @@ def remove_demo_user():
         log("removed old test user", FIRST_USER) if c in (200, 204) else log(f"could not remove {FIRST_USER}: {c}")
 
 def attach_orphans(gids):
-    """Users created in the panel without a group get the 10 configs automatically."""
+    """Users created in the panel without a group get the 20 configs automatically."""
     code, res = req("GET", "/api/users?no_group=true&limit=200")
     if code == 401:
         login(); code, res = req("GET", "/api/users?no_group=true&limit=200")

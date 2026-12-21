@@ -10,8 +10,12 @@ OUT_INC = f"{DATA}/inbounds.inc"
 # tag -> (local port, path prefix)
 SLOTS = {"JX-VLESS-WS-1": (10001, "/ws/"), "JX-VLESS-WS-2": (10002, "/stream/"),
          "JX-TROJAN-WS": (10003, "/live/"), "JX-VMESS-WS": (10004, "/gw/"), "JX-VLESS-HU": (10005, "/cdn/"),
-         # v1.0: two more configs, so every subscription carries 10 (7 main + 3 Shield)
          "JX-VLESS-WS-3": (10006, "/nova/"), "JX-TROJAN-HU": (10007, "/titan/"),
+         # 20 configs per subscription: 14 main + 6 Shield; new tags get fresh random paths on upgrade
+         "JX-VLESS-WS-4": (10021, "/bolt/"), "JX-TROJAN-WS-2": (10022, "/storm/"),
+         "JX-VMESS-HU": (10023, "/crown/"), "JX-VLESS-HU-2": (10024, "/ghost/"),
+         "JX-TROJAN-HU-2": (10025, "/orbit/"), "JX-VLESS-WS-5": (10026, "/blaze/"),
+         "JX-VMESS-WS-2": (10027, "/wave/"),
          # clean IP twins (group "◈ JinX Phantom"): same configs, reached through a clean IP
          "JX-VLESS-WS-1-IP": (10011, "/edge/"), "JX-VLESS-WS-2-IP": (10012, "/flow/"),
          "JX-TROJAN-WS-IP": (10013, "/pulse/"), "JX-VMESS-WS-IP": (10014, "/node/"), "JX-VLESS-HU-IP": (10015, "/up/"),
