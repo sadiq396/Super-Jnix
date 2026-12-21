@@ -110,6 +110,44 @@ class SuperJinXReleaseTests(unittest.TestCase):
         self.assertIn("t.me/Super_Jinx", html)
 
 
+class ExistingDataBootstrapTests(unittest.IsolatedAsyncioTestCase):
+    async def _load_with_state(self, state):
+        import json
+        old_auth = dict(main.AUTH)
+        old_links, old_subs, old_cats = dict(main.LINKS), dict(main.SUBS), dict(main.CATEGORIES)
+        main.DATA_FILE.write_text(json.dumps(state), encoding="utf-8")
+        try:
+            await main.load_state()
+            return dict(main.AUTH)
+        finally:
+            main.AUTH.update(old_auth)
+            main.LINKS.clear(); main.LINKS.update(old_links)
+            main.SUBS.clear(); main.SUBS.update(old_subs)
+            main.CATEGORIES.clear(); main.CATEGORIES.update(old_cats)
+
+    async def test_existing_default_admin_password_restored(self):
+        auth = await self._load_with_state({
+            "links": {}, "subs": {}, "categories": {},
+            "username": "Admin",
+            "password_hash": main.hash_password("some-old-unknown-password"),
+        })
+        self.assertEqual(auth["username"], "Admin")
+        self.assertTrue(main.verify_password("Admin", auth["password_hash"]))
+        # persisted, so next boot keeps working
+        import json
+        saved = json.loads(main.DATA_FILE.read_text(encoding="utf-8"))
+        self.assertTrue(main.verify_password("Admin", saved["password_hash"]))
+
+    async def test_renamed_owner_untouched(self):
+        old_hash = main.hash_password("owner-chosen-password")
+        auth = await self._load_with_state({
+            "links": {}, "subs": {}, "categories": {},
+            "username": "sadiq-owner", "password_hash": old_hash,
+        })
+        self.assertEqual(auth["username"], "sadiq-owner")
+        self.assertEqual(auth["password_hash"], old_hash)
+
+
 class VlessProtocolTests(unittest.IsolatedAsyncioTestCase):
     async def test_parse_ipv4_domain_and_ipv6(self):
         ipv4_header = vless_header(1, ipaddress.IPv4Address("203.0.113.9").packed, payload=b"abc")

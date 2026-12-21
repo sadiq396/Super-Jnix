@@ -307,6 +307,25 @@ async def load_state():
                 logger.info(f"restored state from GitHub: {len(LINKS)} links / {len(SUBS)} subs")
             except Exception as e:
                 logger.warning(f"could not apply GitHub state: {e}")
+    # Existing-data bootstrap: a persisted state file from an older install
+    # (stale/legacy hash, old secret) silently overrides the documented
+    # Admin / Admin seed, so fresh installs pass but the live panel rejects
+    # Admin / Admin. If the account is still the default one, restore the
+    # documented credentials and persist them. A renamed owner is untouched.
+    try:
+        username = str(AUTH.get("username") or "").strip()
+        if os.environ.get("ADMIN_PASSWORD_RESET", "") == "1":
+            AUTH["username"] = os.environ.get("ADMIN_USERNAME", "Admin") or "Admin"
+            AUTH["password_hash"] = hash_password(os.environ.get("ADMIN_PASSWORD", "") or "Admin")
+            await save_state()
+        elif username.lower() in {"", "admin"}:
+            if username != "Admin" or not verify_password("Admin", AUTH.get("password_hash", "")):
+                AUTH["username"] = "Admin"
+                AUTH["password_hash"] = hash_password("Admin")
+                logger.warning("Default admin credentials restored to Admin / Admin (existing state)")
+                await save_state()
+    except Exception as e:
+        logger.warning(f"Could not ensure default admin credentials: {e}")
 
 GH_PERSIST_TOKEN = os.environ.get("GH_PERSIST_TOKEN", "").strip()
 GH_PERSIST_REPO = os.environ.get("GH_PERSIST_REPO", "").strip()
