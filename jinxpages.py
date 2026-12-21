@@ -1661,6 +1661,70 @@ def _patch(name, raw):
         txt += _simple_js
     elif "</head>" in txt:
         txt = txt.replace("</head>", "<style id='jx-simple-final'>" + _simple_css + "</style></head>", 1)
+    # --- star-kill final: GitHub Star widget (icon + "Star" + count like
+    # 2,996 in separate nodes) removed robustly; sidebar inner frames gone,
+    # plain items like the sample, only the outer frame stays ---
+    _flat_css = (
+      _side + " *{border:0!important;box-shadow:none!important}"
+      + _side + " :is(ul,ol,li,div,section,nav,[data-sidebar=group],[data-slot=sidebar-group],"
+      "[data-sidebar=menu],[data-slot=sidebar-menu],[data-sidebar=footer],[data-slot=sidebar-footer])"
+      "{background:transparent!important;background-image:none!important}"
+      + _side + " :is(a,button,[role=menuitem]):not([role=switch]){background:transparent!important;"
+      "border-radius:8px!important}"
+      + _side + " :is(a,button,[role=menuitem]):not([role=switch]):hover{background:#1f1f22!important}"
+      + _side + " :is([data-active=true],[aria-current=page],[aria-current=true],.active)"
+      "{background:#26262a!important;color:#fff!important}"
+      + _side + " hr{border-top:1px solid #26262a!important;height:0!important}"
+      "a[href*='github.com'],a[href*='github.io'],[class*=github i],[id*=github i],"
+      "[aria-label*='github' i],[title*='github' i]{display:none!important}"
+      # compact frames everywhere: smaller buttons/cards/inputs
+      "button,[role=button],a[class*=btn],input[type=submit]{min-height:32px!important;"
+      "padding:5px 10px!important;font-size:12.5px!important;border-radius:7px!important;line-height:1.25!important}"
+      "input:not([type=checkbox]):not([type=radio]),select,textarea{min-height:34px!important;"
+      "padding:6px 10px!important;font-size:13px!important;border-radius:7px!important}"
+      ":is([class*=card],[data-slot=card],[class*=panel]){border-radius:10px!important}"
+      ":is([data-slot=card-header],[data-slot=card-content],[data-slot=card-footer]){padding:10px 12px!important}"
+      "table :is(th,td){padding:6px 8px!important;font-size:12.5px!important}"
+      + _side + " :is(a,button,[role=menuitem]):not([role=switch]){min-height:34px!important;"
+      "padding:6px 10px!important;font-size:12.5px!important}"
+    )
+    if name == "ui":
+        txt += (
+          ";(function(){try{var s=document.createElement('style');s.id='jx-star-kill-final';"
+          "s.textContent=" + repr(_flat_css) + ";(document.head||document.documentElement).appendChild(s);"
+          "function txtOf(e){return (e&&e.textContent||'').replace(/\\s+/g,' ').trim()}"
+          "function bad(t){return /تلگرام|t\\.me|admin|داشبورد|کاربران/i.test(t)}"
+          "function kill(){try{"
+          # 1) any github link/icon/label anywhere
+          "document.querySelectorAll('a[href*=\"github.com\"],a[href*=\"github.io\"],"
+          "[aria-label*=\"github\" i],[title*=\"github\" i],svg.lucide-github,svg[class*=github],"
+          "svg.lucide-moon,svg.lucide-sun').forEach(function(e){"
+          "if(e.closest&&e.closest('a[href*=\"t.me/\"]'))return;"
+          "var w=(e.closest&&e.closest('li'))||(e.closest&&e.closest('a,button'))||e;w.remove();});"
+          # 2) Star widget by text: smallest box holding Star + a count (2,996)
+          "document.querySelectorAll('a,button,span,div,li').forEach(function(e){"
+          "var t=txtOf(e);if(!t||t.length>30||bad(t))return;"
+          "if(!/^(star|github|star\\s*[\\d,.]+|[\\d,.]+\\s*star|ستاره در github)$/i.test(t))return;"
+          "var box=e;for(var i=0;i<5&&box.parentElement;i++){var p=box.parentElement;"
+          "var pt=txtOf(p);if(pt.length>40||bad(pt))break;box=p;"
+          "if(/star/i.test(pt)&&/[\\d]{1,3},[\\d]{3}/.test(pt))break;}"
+          "if(box&&box!==document.body&&!bad(txtOf(box)))box.remove();});"
+          # 3) leftover bare count next to where Star was (sidebar footer only)
+          "document.querySelectorAll('aside a,aside button,aside span,aside div,"
+          "[data-sidebar] a,[data-sidebar] button,[data-sidebar] span').forEach(function(e){"
+          "var t=txtOf(e);if(!/^[\\d]{1,3},[\\d]{3}$/.test(t))return;"
+          "var p=e.parentElement;if(p&&/star|github/i.test(txtOf(p))&&txtOf(p).length<40)p.remove();"
+          "else if(e.children.length===0&&(e.tagName==='A'||e.tagName==='BUTTON'))e.remove();});"
+          "}catch(e){}}"
+          "var pend=false;function q(){if(pend)return;pend=true;"
+          "setTimeout(function(){pend=false;kill()},50)}"
+          "kill();new MutationObserver(q).observe(document.documentElement,"
+          "{childList:true,subtree:true,characterData:true});"
+          "setInterval(kill,1000);"
+          "}catch(e){}})();"
+        )
+    elif "</head>" in txt:
+        txt = txt.replace("</head>", "<style id='jx-star-kill-final'>" + _flat_css + "</style></head>", 1)
     return txt.encode("utf-8")
 
 _CACHE = {}
@@ -1694,7 +1758,7 @@ _ROUTES = {
     "/wait": ("wait", "text/html; charset=utf-8", "no-store"),
     # UI script: short cache + ETag revalidation, so repeat panel visits are
     # instant but a JinX update is still picked up within minutes
-    "/ui.js": ("ui", "application/javascript; charset=utf-8", "public, max-age=300, must-revalidate"),
+    "/ui.js": ("ui", "application/javascript; charset=utf-8", "no-cache, must-revalidate"),
 }
 
 class _Handler(BaseHTTPRequestHandler):

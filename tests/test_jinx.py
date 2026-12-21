@@ -150,6 +150,23 @@ class TestPages(unittest.TestCase):
         # final layer comes after the glossy sidebar layer so flat wins
         self.assertGreater(ui.rindex("jx-simple-final"), ui.rindex("jx-sidebar-final"))
 
+    def test_star_widget_killed_and_sidebar_flat(self):
+        for name in ("home", "wait", "sub", "ui"):
+            t = jinxpages.get(name).decode()
+            self.assertIn("jx-star-kill-final", t, name)
+            self.assertIn("https://t.me/Super_Jinx", t, name)  # Telegram kept
+        ui = jinxpages.get("ui").decode()
+        # robust Star removal: text+count box, observer on documentElement, retry
+        self.assertIn("[\\d]{1,3},[\\d]{3}", ui)          # count like 2,996
+        self.assertIn("observe(document.documentElement", ui)
+        self.assertIn("setInterval(kill,1000)", ui)
+        self.assertIn("svg.lucide-moon", ui)               # stray moon toggle gone
+        # sidebar inner frames removed, plain items like the sample
+        self.assertIn(" *{border:0!important;box-shadow:none!important}", ui)
+        self.assertGreater(ui.rindex("jx-star-kill-final"), ui.rindex("jx-simple-final"))
+        # ui.js must not be stuck in browser cache after an update
+        self.assertEqual(jinxpages._ROUTES["/ui.js"][2], "no-cache, must-revalidate")
+
 if __name__ == "__main__":
     unittest.main()
 
