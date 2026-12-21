@@ -1237,6 +1237,36 @@ input:focus,select:focus,textarea:focus,.fi:focus{border-color:rgba(229,9,36,.75
 #qs-summary{background:#0d0d0f!important;border:1px solid rgba(255,255,255,.09)!important;color:#c9c9cf!important;border-radius:11px!important}
 #qs-result{background:#0d0d0f!important;border:1px solid rgba(229,9,36,.3)!important}
 @media(max-width:700px){.card{padding:13px!important}.metric{padding:12px 9px!important}.m-val{font-size:19px!important}}
+
+/* سـوپـر جـینکـس — settings fix: small logo, clear tidy (final override) */
+.main::before{display:none!important;content:none!important}
+#pg-settings{max-width:1100px;margin:0 auto}
+#pg-settings img{max-width:44px!important;max-height:44px!important;flex:0 0 auto!important;min-width:0!important}
+#pg-settings .set-brand img{width:40px!important;height:40px!important;max-width:40px!important;max-height:40px!important;border-radius:11px!important;object-fit:cover!important;display:block!important}
+#pg-settings .sec-hero-ico,#pg-settings .sec-panel-ico{width:36px!important;height:36px!important;max-width:36px!important;max-height:36px!important;flex:0 0 36px!important;overflow:hidden!important;border-radius:10px!important;margin-bottom:9px!important}
+#pg-settings .sec-panel-ico{margin-bottom:0!important}
+#pg-settings .sec-hero-ico img,#pg-settings .sec-panel-ico img{width:36px!important;height:36px!important;max-width:36px!important;max-height:36px!important;object-fit:cover!important;display:block!important}
+#pg-settings .sec-hero-tile{padding:14px!important;min-height:0!important;overflow:hidden!important;background:linear-gradient(160deg,#111113,#070708)!important}
+#pg-settings .sec-hero-label{font-size:10.5px!important;color:#9a9aa2!important}
+#pg-settings .sec-hero-val{font-size:16px!important;line-height:1.5!important;color:#fff!important;overflow-wrap:anywhere}
+#pg-settings .sec-hero-sub{font-size:10.5px!important;color:#83838b!important;line-height:1.7!important}
+#pg-settings .sec-panel{overflow:hidden!important}
+#pg-settings .sec-panel-head{padding:13px 16px!important;gap:11px!important}
+#pg-settings .sec-panel-title{font-size:14px!important;color:#fff!important}
+#pg-settings .sec-panel-sub{font-size:10.5px!important;color:#83838b!important}
+#pg-settings .sec-panel-body{padding:12px 14px 14px!important}
+#pg-settings .tel-grid{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))!important;gap:9px!important}
+#pg-settings .tel-tile{padding:11px 12px!important;min-width:0!important;overflow:hidden!important}
+#pg-settings .tt-l{font-size:10.5px!important;color:#9a9aa2!important}
+#pg-settings .tt-v{font-size:15px!important;color:#fff!important;overflow-wrap:anywhere}
+#pg-settings .tt-s{font-size:10px!important;color:#83838b!important;line-height:1.7!important;overflow-wrap:anywhere}
+@media(max-width:700px){
+ #pg-settings .sec-hero{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ #pg-settings .sec-hero-tile{padding:12px!important}
+ #pg-settings .sec-hero-tile:last-child{grid-column:1/-1}
+ #pg-settings .tel-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #pg-settings .set-brand img{width:36px!important;height:36px!important;max-width:36px!important;max-height:36px!important}
+}
 </style>
 </head>
 <body>
@@ -1920,14 +1950,14 @@ input:focus,select:focus,textarea:focus,.fi:focus{border-color:rgba(229,9,36,.75
   </div>
 </section>
 <section class="pg" id="pg-settings">
-  <div class="topbar"><div class="set-brand"><img src="/jinx-logo.jpg" alt="سـوپـر جـینکـس"><div><div class="tb-title"><i class="ti ti-settings"></i> تنظیمات</div><div class="tb-sub">پیکربندی پنل و اطلاعات سرور</div></div></div></div>
+  <div class="topbar"><div class="set-brand"><img width="40" height="40" src="/jinx-logo.jpg" alt="سـوپـر جـینکـس"><div><div class="tb-title"><i class="ti ti-settings"></i> تنظیمات</div><div class="tb-sub">پیکربندی پنل و اطلاعات سرور</div></div></div></div>
   <div class="sec-hero">
-    <div class="sec-hero-tile"><div class="sec-hero-ico"><img src="/jinx-logo.jpg" alt="سـوپـر جـینکـس"></div><div class="sec-hero-label">نسخه پنل</div><div class="sec-hero-val" style="font-size:16px">سـوپـر جـینکـس ᵛ¹‧⁰</div><div class="sec-hero-sub">هستهٔ VLESS روی WebSocket و XHTTP با مدیریت سهمیه و سرعت</div></div>
+    <div class="sec-hero-tile"><div class="sec-hero-ico"><img width="36" height="36" src="/jinx-logo.jpg" alt="سـوپـر جـینکـس"></div><div class="sec-hero-label">نسخه پنل</div><div class="sec-hero-val" style="font-size:16px">سـوپـر جـینکـس ᵛ¹‧⁰</div><div class="sec-hero-sub">هستهٔ VLESS روی WebSocket و XHTTP با مدیریت سهمیه و سرعت</div></div>
     <div class="sec-hero-tile"><div class="sec-hero-ico pur"><i class="ti ti-clock-hour-4"></i></div><div class="sec-hero-label">آپتایم سرور</div><div class="sec-hero-val" id="st-uptime" style="font-size:16px">—</div><div class="sec-hero-sub">از آخرین ریست</div></div>
     <div class="sec-hero-tile"><div class="sec-hero-ico amb"><i class="ti ti-world"></i></div><div class="sec-hero-label">هاست پابلیک</div><div class="sec-hero-val" id="server-public-host" style="font-size:13px;overflow-wrap:anywhere">—</div><div class="sec-hero-sub">لینک‌های ساب از اینجا</div></div>
   </div>
   <div class="sec-panel">
-    <div class="sec-panel-head"><div class="sec-panel-ico"><img src="/jinx-logo.jpg" alt="سـوپـر جـینکـس"></div><div><div class="sec-panel-title">اطلاعات سرور</div><div class="sec-panel-sub">مشخصات زیرساخت فعال</div></div></div>
+    <div class="sec-panel-head"><div class="sec-panel-ico"><img width="36" height="36" src="/jinx-logo.jpg" alt="سـوپـر جـینکـس"></div><div><div class="sec-panel-title">اطلاعات سرور</div><div class="sec-panel-sub">مشخصات زیرساخت فعال</div></div></div>
     <div class="sec-panel-body" id="set-server">در حال بارگذاری...</div>
   </div>
   <div class="sec-panel">

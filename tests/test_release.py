@@ -432,9 +432,12 @@ class SettingsDarkerPremiumTests(unittest.TestCase):
         pages = DASHBOARD_HTML
         self.assertIn("settings darker clean premium", pages)
         self.assertIn("#pg-settings .sec-hero-tile{background:linear-gradient(160deg,#111113,#070708)!important", pages)
-        self.assertIn('class="set-brand"><img src="/jinx-logo.jpg"', pages)
-        self.assertIn('sec-hero-ico"><img src="/jinx-logo.jpg"', pages)
-        self.assertIn('sec-panel-ico"><img src="/jinx-logo.jpg"', pages)
+        self.assertIn('class="set-brand"><img width="40" height="40" src="/jinx-logo.jpg"', pages)
+        self.assertIn('sec-hero-ico"><img width="36" height="36" src="/jinx-logo.jpg"', pages)
+        self.assertIn('sec-panel-ico"><img width="36" height="36" src="/jinx-logo.jpg"', pages)
+        self.assertIn("settings fix: small logo, clear tidy", pages)
+        self.assertIn("#pg-settings img{max-width:44px!important;max-height:44px!important", pages)
+        self.assertIn(".main::before{display:none!important", pages)
 
 class SecurityHardeningTests(unittest.TestCase):
     def test_security_and_anti_tamper(self):
