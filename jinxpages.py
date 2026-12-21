@@ -1311,6 +1311,8 @@ def _patch(name, raw):
     txt = txt.replace('src="/jinx-logo.jpg"', 'src="' + _LOGO_DATA + '"')
     txt = txt.replace('href="/jinx-logo.jpg"', 'href="' + _LOGO_DATA + '"')
     txt = txt.replace('src=\\"/jinx-logo.jpg\\"', 'src=\\"' + _LOGO_DATA + '\\"')
+    txt = txt.replace("im.src='/jinx-logo.jpg'", "im.src='" + _LOGO_DATA + "'")
+    txt = txt.replace('im.src="/jinx-logo.jpg"', 'im.src="' + _LOGO_DATA + '"')
     # premium Telegram logo beside every t.me link (channel / cooperation / support)
     txt = re.sub(r'(<a\b[^>]*href=\\?"https://t\.me/[^"\\]*\\?"[^>]*>)(?!\s*<svg)',
                  lambda m: m.group(1) + _TG_SVG, txt)
@@ -1324,6 +1326,39 @@ def _patch(name, raw):
             '<a href="https://t.me/Super_Jinx" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">'
             + _TG_SVG + '@Super_Jinx</a> · <a href="https://t.me/sadiq_AFG1" target="_blank" rel="noopener" '
             'style="color:inherit;text-decoration:none">' + _TG_SVG + '@sadiq_AFG1</a>')
+
+    # --- final sample match: dark charcoal original panel, framed buttons ---
+    _sample_css = (
+      ":root{--jx-bg:#0b0b0c;--jx-side:#121214;--jx-card:#161618;--jx-frame:#2b2b2f;--jx-frame2:#3a3a3f}"
+      "html:not(.jx-light),html:not(.jx-light) body{background:#070708!important;background-image:none!important;color:#f4f4f5!important}"
+      "html:not(.jx-light) aside,html:not(.jx-light) [data-sidebar=sidebar],html:not(.jx-light) [class*=sidebar]{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012)),#121214!important;border-color:#26262a!important;box-shadow:inset 1px 0 0 rgba(255,255,255,.05)!important;backdrop-filter:blur(18px) saturate(1.15)!important}"
+      "html:not(.jx-light) header,html:not(.jx-light) nav{background:rgba(18,18,20,.88)!important;border-color:#26262a!important;backdrop-filter:blur(18px)!important}"
+      "html:not(.jx-light) [class*=card],html:not(.jx-light) [class*=dialog],html:not(.jx-light) [class*=popover],html:not(.jx-light) [class*=sheet],html:not(.jx-light) .pg-ok,html:not(.jx-light) .jx-login-form{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015)),#161618!important;border:1px solid #2b2b2f!important;border-radius:10px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 16px 38px -20px rgba(0,0,0,.9)!important;backdrop-filter:blur(18px) saturate(1.15)!important}"
+      "html:not(.jx-light) button,html:not(.jx-light) a[role=button]{background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.02)),#19191c!important;color:#f4f4f5!important;border:1px solid #333338!important;border-radius:8px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.09)!important;backdrop-filter:blur(14px)!important}"
+      "html:not(.jx-light) button:hover,html:not(.jx-light) a[role=button]:hover{background:#212124!important;border-color:#45454c!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)!important;transform:none!important}"
+      "html:not(.jx-light) aside a,html:not(.jx-light) aside button,html:not(.jx-light) [data-sidebar] a,html:not(.jx-light) [data-sidebar] button,html:not(.jx-light) nav a,html:not(.jx-light) nav button{background:transparent!important;border:1px solid transparent!important;color:#e4e4e7!important;box-shadow:none!important;border-radius:8px!important}"
+      "html:not(.jx-light) aside a:hover,html:not(.jx-light) aside button:hover,html:not(.jx-light) [data-sidebar] a:hover,html:not(.jx-light) [data-sidebar] button:hover{background:#1e1e21!important;border-color:#2e2e33!important;color:#fff!important}"
+      "html:not(.jx-light) aside [data-active=true],html:not(.jx-light) [data-sidebar] [data-active=true],html:not(.jx-light) aside a[aria-current],html:not(.jx-light) [data-sidebar] a[aria-current]{background:#232327!important;border:1px solid #3a3a40!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)!important}"
+      "html:not(.jx-light) button[type=submit],html:not(.jx-light) .jx-login-form button[type=submit]{background:linear-gradient(180deg,#f4f4f5,#d4d4d8)!important;border:1px solid #fff!important;color:#09090b!important}"
+      "html:not(.jx-light) input,html:not(.jx-light) select,html:not(.jx-light) textarea{background:#101012!important;border:1px solid #2e2e33!important;border-radius:8px!important;color:#f4f4f5!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)!important}"
+      "html:not(.jx-light) input:focus,html:not(.jx-light) select:focus,html:not(.jx-light) textarea:focus{outline:none!important;border-color:#5a5a62!important;box-shadow:0 0 0 3px rgba(255,255,255,.08)!important}"
+      "img[alt='سـوپـرجـیـنکس']{width:36px!important;height:36px!important;max-width:36px!important;object-fit:cover!important;border-radius:9px!important;border:1px solid #3a3a40!important;background:#000!important;flex:none!important}"
+      "#jx-login-brand img{width:44px!important;height:44px!important;max-width:44px!important;border-radius:11px!important}"
+      "a[href*='github.com'],a[href*='github.io']{display:none!important}"
+      ".jx-pref-btn{background:#19191c!important;border:1px solid #333338!important;color:#f4f4f5!important}"
+      ".jx-pref-menu{background:rgba(18,18,20,.94)!important;border:1px solid #333338!important;border-radius:10px!important}"
+      ".jx-pref-menu button.on-gold,.jx-pref-menu button.on-pink{background:#2a2a2e!important;border-color:#4a4a52!important;color:#fff!important}"
+      "html:not(.jx-light) button[type=submit],html:not(.jx-light) .bg-primary,html:not(.jx-light) button[class*=primary],html:not(.jx-light) .pg-ok .bt:not(.ol):not(.gh),html:not(.jx-light) .pg-ok .tb button.on,html:not(.jx-light) .jx-seg button.on-gold,html:not(.jx-light) .jx-seg button.on-pink{background:linear-gradient(180deg,#f4f4f5,#d4d4d8)!important;color:#09090b!important;border:1px solid #fff!important;box-shadow:inset 0 1px 0 #fff!important}"
+      "html:not(.jx-light) a,html:not(.jx-light) a:hover,html:not(.jx-light) #jx-login-foot a{color:#e4e4e7!important}"
+      "html:not(.jx-light) aside,html:not(.jx-light) [data-sidebar=sidebar]{background:#0e0e10!important}"
+      "html:not(.jx-light) [class*=card],html:not(.jx-light) .pg-ok,html:not(.jx-light) .jx-login-form{background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.01)),#111113!important}"
+    )
+    if name == "ui":
+        txt += (";(function(){try{var s=document.createElement('style');s.id='jx-sample-final';"
+                "s.textContent=" + repr(_sample_css) + ";document.head.appendChild(s)}catch(e){}})();")
+    elif "</head>" in txt:
+        txt = txt.replace("</head>", "<style id='jx-sample-final'>" + _sample_css + "</style></head>", 1)
+
     if name == "ui":
         txt = txt.replace("border-radius:12px!important}\n#jx-login-brand img", "border-radius:12px!important}#jx-login-brand img")
         # sidebar channel item: Telegram logo instead of generic send icon
@@ -1348,6 +1383,9 @@ def _patch(name, raw):
                "clean();new MutationObserver(clean).observe(document.body,{childList:true,subtree:true});"
                "}catch(e){}})();")
         txt += fix
+    if name == "ui":
+        txt += (";(function(){try{var s=document.createElement('style');s.id='jx-no-red-final';"
+                "s.textContent=" + repr(_sample_css + "html:not(.jx-light) *{--jx-red:#f4f4f5!important}html:not(.jx-light) input:focus,html:not(.jx-light) button:focus-visible{border-color:#71717a!important;box-shadow:0 0 0 3px rgba(255,255,255,.12)!important;outline:none!important}") + ";document.head.appendChild(s)}catch(e){}})();")
     return txt.encode("utf-8")
 
 _CACHE = {}

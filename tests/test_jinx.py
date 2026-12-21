@@ -37,6 +37,17 @@ class TestPages(unittest.TestCase):
             if name in ("sub", "ui"):
                 self.assertIn("https://t.me/Super_Jinx", txt, name)
 
+    def test_sample_charcoal_final(self):
+        for name in ("home", "wait", "sub", "ui"):
+            txt = jinxpages.get(name).decode()
+            self.assertIn("jx-sample-final", txt, name)
+            self.assertIn("#121214", txt, name)  # dark charcoal sidebar like sample
+            self.assertIn("border:1px solid #333338", txt, name)  # framed buttons
+        ui = jinxpages.get("ui").decode()
+        self.assertNotIn("im.src='/jinx-logo.jpg'", ui)  # runtime logo is data URI, no 403
+        self.assertIn("data:image/jpeg;base64", ui)
+        self.assertIn("aside [data-active=true]", ui)
+
     def test_announcement_only_channel(self):
         import base64
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
