@@ -1860,6 +1860,71 @@ def _patch(name, raw):
           "{childList:true,subtree:true,characterData:true});setInterval(kill,700);"
           "}catch(e){}})();"
         )
+
+    # --- login Persian default + one-line cooperation footer + owner frame ---
+    if name == "ui":
+        _fa_css = (
+          "body:has(#jx-login-brand) form button:not(.jx-eye){width:100%!important;min-height:44px!important;"
+          "display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;"
+          "background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015)),#1c1c1f!important;"
+          "color:#f4f4f5!important;border:1px solid #3a3a40!important;border-radius:9px!important;"
+          "box-shadow:inset 0 1px 0 rgba(255,255,255,.08)!important;padding:10px 14px!important}"
+          "body:has(#jx-login-brand) form button[type=submit]{background:linear-gradient(180deg,#6b9bf2,#4f7fe0)!important;"
+          "border:1px solid #6b9bf2!important;color:#fff!important}"
+          "body:has(#jx-login-brand) .jx-pref-btn{border:1px solid #3a3a40!important;border-radius:9px!important;"
+          "background:#1c1c1f!important;color:#f4f4f5!important;padding:8px 16px!important}"
+          "#jx-login-foot{width:100%!important;max-width:430px!important;margin:14px auto 0!important;"
+          "display:flex!important;flex-direction:column!important;align-items:center!important;gap:8px!important}"
+          "#jx-login-foot a.jx-coop{display:inline-flex!important;align-items:center!important;gap:7px!important;"
+          "white-space:nowrap!important;max-width:calc(100vw - 20px)!important;overflow:hidden!important;"
+          "font-size:clamp(10.5px,3.4vw,13px)!important;line-height:1.6!important;color:#fff!important;"
+          "text-decoration:none!important;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015)),#141416!important;"
+          "border:1px solid #3a3a40!important;border-radius:9px!important;padding:8px 13px!important;"
+          "box-shadow:inset 0 1px 0 rgba(255,255,255,.08)!important}"
+          "#jx-login-foot .jx-owner-name{display:inline-flex!important;align-items:center!important;justify-content:center!important;"
+          "white-space:nowrap!important;max-width:calc(100vw - 20px)!important;overflow:hidden!important;"
+          "font-size:11px!important;line-height:1.7!important;color:#d4d4d8!important;background:#101012!important;"
+          "border:1px solid #2e2e33!important;border-radius:8px!important;padding:4px 13px!important}"
+        )
+        _fa_foot = ('<a class="jx-coop" href="https://t.me/Super_Jinx" target="_blank" rel="noopener">'
+                    + _TG_SVG + 'همکاری سـوپـر جـینکـس با مـحـمـدصـادق افغان' + '</a>'
+                    '<div class="jx-owner-name" dir="ltr">' + '︎ ︎ ︎︎ ׄ𓏴︎ ︎︎ׄ︎︎︎𝑀𝑢ℎ𝑎𝑚𝑚𝑎𝑑𝒔𝒂𝒅𝒊𝒒 ︎ ͜︎ ︎ ͜ ⸝⸝︎𓀦𓊇' + '</div>')
+        txt += (
+          ";(function(){try{"
+          # Persian is the default; only an explicit display-settings choice wins
+          "function setLang(l){try{localStorage.setItem('jx_lang',l);localStorage.setItem('i18nextLng',l);"
+          "localStorage.setItem('language',l);localStorage.setItem('lang',l)}catch(e){}"
+          "document.documentElement.lang=l;document.documentElement.dir=l==='fa'?'rtl':'ltr'}"
+          "var cur=null;try{cur=localStorage.getItem('jx_lang')}catch(e){}"
+          "if(cur!=='fa'&&cur!=='en'){cur='fa'}setLang(cur);"
+          "document.addEventListener('click',function(e){"
+          "var b=e.target&&e.target.closest?e.target.closest('[data-jx-lang-btn]'):null;if(!b)return;"
+          "var l=b.getAttribute('data-jx-lang-btn');var before=null;"
+          "try{before=localStorage.getItem('i18nextLng')}catch(err){}setLang(l);"
+          "if(before!==l)setTimeout(function(){location.reload()},60);},true);"
+          "var st=document.createElement('style');st.id='jx-login-fa-final';"
+          "st.textContent=" + repr(_fa_css) + ";(document.head||document.documentElement).appendChild(st);"
+          "var FOOT2=" + repr(_fa_foot) + ";"
+          "var MAP={'Login to your account':'وارد حساب خود شوید',"
+          "'Welcome back, please enter your details':'خوش آمدید، لطفا اطلاعات خود را وارد کنید',"
+          "'Login':'ورود','Use a passkey':'استفاده از کلید عبور','Owner access':'دسترسی مالک',"
+          "'Username':'نام کاربری','Password':'گذرواژه'};"
+          "function fix(){var brand=document.getElementById('jx-login-brand');if(!brand)return;"
+          "var f=document.getElementById('jx-login-foot');"
+          "if(f&&f.dataset.jxFaFinal!=='2'){f.dataset.jxFaFinal='2';f.innerHTML=FOOT2;}"
+          "var bad='@'+'sadiq_AFG1';"
+          "document.querySelectorAll('a,span,div,p').forEach(function(e){"
+          "if(e.children.length===0&&(e.textContent||'').indexOf(bad)>=0)e.remove();});"
+          "var l='fa';try{l=localStorage.getItem('jx_lang')||'fa'}catch(e){}if(l==='en')return;"
+          "var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);var n;"
+          "while(n=w.nextNode()){var v=(n.nodeValue||'').trim();if(MAP[v])n.nodeValue=n.nodeValue.replace(v,MAP[v]);}"
+          "document.querySelectorAll('input[placeholder]').forEach(function(i){"
+          "if(MAP[i.placeholder])i.placeholder=MAP[i.placeholder];});}"
+          "var pend=false;function q(){if(pend)return;pend=true;setTimeout(function(){pend=false;fix()},80)}"
+          "fix();new MutationObserver(q).observe(document.documentElement,{childList:true,subtree:true});"
+          "}catch(e){}})();"
+        )
+
     return txt.encode("utf-8")
 
 _CACHE = {}

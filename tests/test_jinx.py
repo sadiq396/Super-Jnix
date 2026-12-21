@@ -212,6 +212,29 @@ class TestPages(unittest.TestCase):
         self.assertIn("jinx-ui.js?v=", nginx)          # cache-busted ui script
         self.assertIn('Cache-Control "no-store', nginx)
 
+
+    def test_login_persian_default_footer_framed(self):
+        ui = jinxpages.get("ui").decode()
+        self.assertIn("jx-login-fa-final", ui)
+        self.assertIn("if(cur!=='fa'&&cur!=='en'){cur='fa'}", ui)  # Persian default
+        self.assertIn("localStorage.setItem('i18nextLng',l)", ui)
+        self.assertIn('همکاری سـوپـر جـینکـس با مـحـمـدصـادق افغان', ui)                      # exact one-line cooperation
+        self.assertIn('︎ ︎ ︎︎ ׄ𓏴︎ ︎︎ׄ︎︎︎𝑀𝑢ℎ𝑎𝑚𝑚𝑎𝑑𝒔𝒂𝒅𝒊𝒒 ︎ ͜︎ ︎ ͜ ⸝⸝︎𓀦𓊇', ui)                     # exact owner frame text
+        self.assertIn("jx-owner-name", ui)               # small separate frame
+        self.assertIn("white-space:nowrap!important", ui)
+        self.assertIn("body:has(#jx-login-brand) form button:not(.jx-eye)", ui)  # framed buttons
+        self.assertIn("border:1px solid #3a3a40!important", ui)
+        self.assertIn("وارد حساب خود شوید", ui)
+        foot = ui.split("var FOOT2=", 1)[1].split("var MAP=", 1)[0]
+        self.assertIn("jx-tg-ic", foot)                  # Telegram logo
+        self.assertNotIn("@sadiq_AFG1", foot)            # no username shown
+        self.assertGreater(ui.rindex("jx-login-fa-final"), ui.rindex("jx-ultimate-kill"))
+        nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
+        self.assertEqual(nginx.count('localStorage.getItem("jx_lang")'), 2)  # early, pre-panel
+        self.assertIn('__l="fa"', nginx)
+        self.assertIn('localStorage.setItem("i18nextLng",__l)', nginx)
+        self.assertIn("jinx-ui.js?v=20261221c", nginx)
+
 if __name__ == "__main__":
     unittest.main()
 
