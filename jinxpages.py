@@ -2955,6 +2955,35 @@ def _patch(name, raw):
                           "<style id='jx-responsive-all-final'>" + _resp2_css + "</style>"
                           "<script>" + _resp2_js + "</script></body>", 1)
 
+    # --- wait final (user 2026-12-21): no logo inside a circle, no
+    # crooked circle, clear premium, Persian by default. Logo removed,
+    # spinner is one perfect circle, English line only in English mode. ---
+    if name == "wait":
+        _wait_css = (
+          ".c img{display:none!important}"
+          "body{background:#080809!important;background-image:none!important}"
+          ".c{width:100%!important;max-width:min(400px,100%)!important;"
+          "margin-inline:auto!important;padding:30px 24px!important;"
+          "background:#101012!important;border:1px solid #2c2c30!important;"
+          "border-radius:20px!important;box-shadow:0 18px 50px rgba(0,0,0,.55)!important}"
+          ".c .s{width:44px!important;height:44px!important;aspect-ratio:1/1!important;"
+          "flex:none!important;margin:4px auto 16px!important;border-radius:50%!important;"
+          "border:3px solid #2c2c30!important;border-top-color:#ff4358!important;"
+          "border-right-color:transparent!important;box-sizing:border-box!important}"
+          ".c h1{font-size:18px!important;line-height:1.7!important;color:#fafafa!important}"
+          ".c p{color:#a8a8b3!important}"
+          "html[data-jx-lang=fa] .c .en{display:none!important}"
+          "html[data-jx-lang=en] .c .en{display:block!important}"
+        )
+        _wait_js = ("<script id='jx-wait-fa'>(function(){try{"
+          "var l=localStorage.getItem('jx_lang');if(l!=='en'){l='fa';"
+          "localStorage.setItem('jx_lang','fa')}"
+          "var h=document.documentElement;h.lang=l;"
+          "h.dir=l==='en'?'ltr':'rtl';h.setAttribute('data-jx-lang',l)"
+          "}catch(e){}})();</script>")
+        txt = txt.replace("</body>",
+          "<style id='jx-wait-final'>" + _wait_css + "</style>" + _wait_js + "</body>", 1)
+
     # --- fast start: never sit on the spinner. Wait page polls the panel
     # every 600ms and reloads the moment it answers (was fixed 5s reload);
     # home polls readiness fast and enters at once when ready. ---
