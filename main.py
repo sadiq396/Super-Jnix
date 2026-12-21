@@ -1875,28 +1875,9 @@ async def get_stats(_=Depends(require_auth)):
     for link in snap.values():
         proto = str(link.get("protocol") or DEFAULT_PROTOCOL)
         protocol_counts[proto] = protocol_counts.get(proto, 0) + 1
-    conn_by_uuid: dict[str, int] = {}
-    for conn in connections.values():
-        uid = str(conn.get("uuid") or "")
-        if uid:
-            conn_by_uuid[uid] = conn_by_uuid.get(uid, 0) + 1
-    live_users = sorted(
-        ({
-            "label": str(link.get("label") or link.get("display_name") or "سـوپـر جـینکـس"),
-            "online": conn_by_uuid.get(str(uid), 0) > 0,
-            "connections": conn_by_uuid.get(str(uid), 0),
-            "used_bytes": quota_used_bytes(link),
-            "upload_bytes": int(link.get("upload_bytes", 0) or 0),
-            "download_bytes": int(link.get("download_bytes", 0) or 0),
-        } for uid, link in snap.items()),
-        key=lambda u: (not u["online"], -u["used_bytes"]),
-    )[:10]
     return {
         "active_connections": len(connections),
-        "connected_users": len(conn_by_uuid),
-        "offline_users": max(0, sum(1 for l in snap.values() if is_link_allowed(l)) - len(conn_by_uuid)),
         "used_bytes": used_bytes,
-        "live_users": live_users,
         "total_traffic_mb": round(used_bytes / (1024 ** 2), 2),
         "upload_bytes": upload_bytes,
         "download_bytes": download_bytes,

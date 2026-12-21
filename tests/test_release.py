@@ -447,21 +447,19 @@ class SecurityHardeningTests(unittest.TestCase):
         self.assertIn("anti-tamper copy protection", LOGIN_HTML)
         self.assertIn("anti-tamper copy protection", DASHBOARD_HTML)
 
-class ChicBlackLiveUsersTests(unittest.TestCase):
-    def test_chic_black_persian_live_users_stronger_crypto(self):
+class ChicBlackTests(unittest.TestCase):
+    def test_chic_black_persian_stronger_crypto_no_live_users(self):
         import pathlib
         main_src = pathlib.Path("main.py").read_text(encoding="utf-8")
         self.assertIn("chic black premium compact", DASHBOARD_HTML)
         self.assertIn("گروه بساز، حجم مشترک تعیین کن و ۱۰ پروفایل بساز</div>", DASHBOARD_HTML)
         self.assertNotIn(">Create a group, set shared quota", DASHBOARD_HTML)
         self.assertIn("مدیریت امن تونل", DASHBOARD_HTML)
-        self.assertIn('id="live-users"', DASHBOARD_HTML)
-        self.assertIn("وضعیت زنده کاربران", DASHBOARD_HTML)
-        self.assertIn("live users tidy compact", DASHBOARD_HTML)
-        self.assertIn("lu-status", DASHBOARD_HTML)
         self.assertEqual(main.ANNOUNCEMENT_TEXT, "تلگرام https://t.me/Super_Jinx")
-        for needle in ('"connected_users"', '"offline_users"', '"live_users"',
-                       "iterations = 600_000", "secrets.token_hex(32)",
+        self.assertNotIn('id="live-users"', DASHBOARD_HTML)
+        self.assertNotIn("وضعیت زنده کاربران", DASHBOARD_HTML)
+        self.assertNotIn('"live_users"', main_src)
+        for needle in ("iterations = 600_000", "secrets.token_hex(32)",
                        "secrets.token_urlsafe(48)", "hmac.new"):
             self.assertIn(needle, main_src)
 
