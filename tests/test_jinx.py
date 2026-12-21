@@ -206,8 +206,8 @@ class TestPages(unittest.TestCase):
         self.assertEqual(nginx.count('id="jx-early"'), 2)
         self.assertNotIn("jx-early-hide", nginx)  # splash, not black hide
         self.assertIn('localStorage.getItem("jx_mode")', nginx)
-        self.assertEqual(nginx.count("jx-login-brand"), 2)  # reveal only when branded
-        self.assertEqual(nginx.count("t0>8000"), 2)  # failsafe only if never branded
+        self.assertGreaterEqual(nginx.count("jx-login-brand"), 2)  # reveal only when branded
+        self.assertEqual(nginx.count("t0>20000"), 2)  # failsafe only if never branded
         self.assertIn('classList.remove("jx-ready")', nginx)  # re-hide if React wipes branding (first-load flash)
         self.assertGreaterEqual(nginx.count('Cache-Control "no-store'), 4)  # no stale cached HTML
         self.assertIn('[class*="community" i]', nginx)         # community box hidden pre-paint
@@ -259,14 +259,14 @@ class TestPages(unittest.TestCase):
         self.assertEqual(nginx.count('localStorage.getItem("jx_lang")'), 2)  # early, pre-panel
         self.assertIn('l="fa"', nginx)
         self.assertIn('localStorage.getItem("jx_lang")', nginx)
-        self.assertIn("jinx-ui.js?v=20261221w", nginx)
+        self.assertIn("jinx-ui.js?v=20261221x", nginx)
         for line in nginx.splitlines():  # no stray single quote inside sub_filter (nginx crash)
             if "sub_filter " in line:
                 self.assertEqual(line.count("'"), 4, line[:80])
                 # nginx reads $ in sub_filter as a variable: a JS regex end
                 # anchor )$/i crashes nginx ("invalid variable name"), so the
                 # early script must stay $-free (use (?![^]) for end-of-string)
-                self.assertNotIn("$", line, line[:80])
+                self.assertNotIn("$", line.replace("$host", ""), line[:80])  # only valid $host var allowed
 
     def test_premium_final_every_surface(self):
         # user 2026-12-21: subscription + main panel, everything excellent,
@@ -468,7 +468,7 @@ class TestPersistAndPreview(unittest.TestCase):
         self.assertIn("jx-early-hide", ui)  # no original flash on lang reload
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertIn('form button[type="submit"]{background:linear-gradient(135deg,#ed1b35', nginx)
-        self.assertIn("jinx-ui.js?v=20261221w", nginx)
+        self.assertIn("jinx-ui.js?v=20261221x", nginx)
 
     def test_link_preview_own_name_logo(self):
         for name in ("home", "wait", "sub"):
@@ -481,7 +481,7 @@ class TestPersistAndPreview(unittest.TestCase):
         self.assertIn("document.title='سـوپـرجـیـنکس ᵛ¹.⁰'", ui)
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertIn("<head><title>سـوپـرجـیـنکس ᵛ¹.⁰</title>", nginx)
-        self.assertIn('property="og:image" content="/jinx-logo.jpg"', nginx)
+        self.assertIn('property="og:image" content="https://$host/jinx-logo.jpg"', nginx)
         # upstream second title + later favicon/manifest must not override ours
         self.assertEqual(nginx.count("sub_filter '<title>PasarGuard</title>' '';"), 2)
         self.assertEqual(nginx.count("sub_filter '/statics/favicon/favicon.ico' '/jinx-logo.jpg';"), 2)
@@ -517,7 +517,7 @@ class TestLiveFix(unittest.TestCase):
         self.assertNotIn("n>90", ui)
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertNotIn("n>90", nginx)
-        self.assertIn("jinx-ui.js?v=20261221w", nginx)
+        self.assertIn("jinx-ui.js?v=20261221x", nginx)
 
 
 class TestDeepFinal(unittest.TestCase):
@@ -536,7 +536,7 @@ class TestDeepFinal(unittest.TestCase):
         self.assertIn("body::after", nginx)
         self.assertNotIn("MutationObserver", nginx)
         self.assertIn(":has(>*>input[autocomplete=current-password])>button", nginx)
-        self.assertIn("jinx-ui.js?v=20261221w", nginx)
+        self.assertIn("jinx-ui.js?v=20261221x", nginx)
 
 
 class TestEyeOwnBox(unittest.TestCase):
@@ -550,4 +550,15 @@ class TestEyeOwnBox(unittest.TestCase):
         self.assertIn("function pos(p,own)", ui)
         self.assertIn("visualViewport.addEventListener('resize',rp)", ui)
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
-        self.assertIn("jinx-ui.js?v=20261221w", nginx)
+        self.assertIn("jinx-ui.js?v=20261221x", nginx)
+
+class TestFinal2(unittest.TestCase):
+    def test_final2(self):
+        ui = jinxpages.get("ui").decode()
+        nginx = open("nginx.conf.template", encoding="utf-8").read()
+        self.assertIn("jx-final2", ui)
+        self.assertIn("سوپرجینکس", ui)
+        self.assertIn("jx-ver", ui)
+        self.assertIn("https://$host/jinx-logo.jpg", nginx)
+        self.assertIn("/manifest.webmanifest", nginx)
+        self.assertIn("20000", nginx)

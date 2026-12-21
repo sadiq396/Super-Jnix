@@ -2669,6 +2669,73 @@ def _patch(name, raw):
                           "<style id='jx-deep-final'>" + _deep_css + "</style>"
                           "<script>" + _deep_js + "</script></body>", 1)
 
+
+    # --- final2 (live screenshots 2026-12-21 14:16): lion flash on slow
+    # phone, name rendered سوپرچینکس + broken superscript version,
+    # duplicate welcome heading above brand, own eye floating over the
+    # open display-settings menu, link preview PasarGuard (relative
+    # og:image). Hide every original login heading/artwork/icon by CSS
+    # before paint, plain joined name + plain v1.0, eye under menu. ---
+    _f2_css = (
+      "body:not(:has([data-sidebar=sidebar])):has(form input[type=password])"
+      " :is(h1,h2,h3):not(#jx-login-brand h1){display:none!important}"
+      "body:not(:has([data-sidebar=sidebar])):has(form input[type=password])"
+      " svg:not(form svg):not(#jx-login-brand svg):not(#jx-login-foot svg)"
+      ":not(.jx-pref svg):not(#jx-eye-own svg){display:none!important}"
+      "body:not(:has([data-sidebar=sidebar])):has(form input[type=password])"
+      " button:not(form button):not(.jx-pref button):not(#jx-eye-own)"
+      ":not(#jx-login-foot button){display:none!important}"
+      "#jx-login-brand h1{display:block!important;letter-spacing:0!important}"
+      "#jx-login-brand p{display:block!important}"
+      "#jx-login-brand .jx-ver{font-size:11px!important;font-weight:700!important;"
+      "vertical-align:super!important;letter-spacing:.5px!important}"
+      "#jx-eye-own{z-index:30!important}"
+      ".jx-pref-menu{z-index:99999!important}"
+    )
+    _f2_js = (
+      "(function(){try{"
+      "var WEL=['خوش آمدید','وارد حساب خود شوید','Login to your account',"
+      "'Welcome back, please enter your details','Welcome back'];"
+      "function fix(){"
+      "var b=document.getElementById('jx-login-brand');"
+      "if(b){var h=b.querySelector('h1');"
+      "if(h&&h.textContent!=='سوپرجینکس')h.textContent='سوپرجینکس';"
+      "var p=b.querySelector('p');"
+      "if(p&&p.innerHTML!=='<span class=\"jx-ver\">v1.0</span>')"
+      "p.innerHTML='<span class=\"jx-ver\">v1.0</span>';"
+      "var im=b.querySelector('img');if(im&&im.alt!=='سوپرجینکس')im.alt='سوپرجینکس'}"
+      "if(document.querySelector('form input[type=password]')&&"
+      "!document.querySelector('[data-sidebar=sidebar]')){"
+      "document.querySelectorAll('h1,h2,h3,p,span,div').forEach(function(e){"
+      "if(e.closest('#jx-login-brand,.jx-pref,#jx-login-foot,form'))return;"
+      "if(e.children.length)return;var v=(e.textContent||'').trim();"
+      "for(var i=0;i<WEL.length;i++)if(v===WEL[i]||v.indexOf(WEL[i])===0){"
+      "e.style.setProperty('display','none','important');break}})}"
+      "var menu=document.querySelector('.jx-pref-menu:not([hidden])');"
+      "var eye=document.getElementById('jx-eye-own');"
+      "if(eye&&menu)eye.style.setProperty('display','none','important');"
+      "[['property','og:image'],['name','twitter:image']].forEach(function(a){"
+      "var m=document.querySelector('meta['+a[0]+'=\"'+a[1]+'\"]');"
+      "var abs=location.origin+'/jinx-logo.jpg';"
+      "if(m&&m.getAttribute('content')!==abs)m.setAttribute('content',abs)});"
+      "}"
+      "fix();var fp=false;function fq(){if(fp)return;fp=true;"
+      "setTimeout(function(){fp=false;fix()},120)}"
+      "new MutationObserver(fq).observe(document.documentElement,"
+      "{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});"
+      "document.addEventListener('click',fq,true);"
+      "}catch(e){}})();"
+    )
+    if name == "ui":
+        txt += (";(function(){try{var s=document.createElement('style');"
+                "s.id='jx-final2';s.textContent=" + repr(_f2_css) +
+                ";(document.head||document.documentElement).appendChild(s);}catch(e){}})();"
+                + _f2_js)
+    elif "</body>" in txt:
+        txt = txt.replace("</body>",
+                          "<style id='jx-final2'>" + _f2_css + "</style>"
+                          "<script>" + _f2_js + "</script></body>", 1)
+
     # --- fast start: never sit on the spinner. Wait page polls the panel
     # every 600ms and reloads the moment it answers (was fixed 5s reload);
     # home polls readiness fast and enters at once when ready. ---
