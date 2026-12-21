@@ -61,7 +61,7 @@ class SuperJinXReleaseTests(unittest.TestCase):
     def test_provider_announcement(self):
         self.assertEqual(
             main.ANNOUNCEMENT_TEXT,
-            "هـمـکاری سـوپـر جـینکـس با مـحـمـدصـادق افغان\nتلگرام https://t.me/Super_Jinx",
+            "تلگرام https://t.me/Super_Jinx",
         )
 
     def test_super_jinx_names_and_config_name(self):
@@ -393,6 +393,9 @@ class ChicBlackLiveUsersTests(unittest.TestCase):
         self.assertIn("مدیریت امن تونل", DASHBOARD_HTML)
         self.assertIn('id="live-users"', DASHBOARD_HTML)
         self.assertIn("وضعیت زنده کاربران", DASHBOARD_HTML)
+        self.assertIn("live users tidy compact", DASHBOARD_HTML)
+        self.assertIn("lu-status", DASHBOARD_HTML)
+        self.assertEqual(main.ANNOUNCEMENT_TEXT, "تلگرام https://t.me/Super_Jinx")
         for needle in ('"connected_users"', '"offline_users"', '"live_users"',
                        "iterations = 600_000", "secrets.token_hex(32)",
                        "secrets.token_urlsafe(48)", "hmac.new"):

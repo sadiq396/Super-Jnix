@@ -58,7 +58,7 @@ QUICK_PROFILES = tuple(
     for fp in ("firefox", "safari")
     for alpn in ("", "h2")
 )
-ANNOUNCEMENT_TEXT = "هـمـکاری سـوپـر جـینکـس با مـحـمـدصـادق افغان\nتلگرام https://t.me/Super_Jinx"
+ANNOUNCEMENT_TEXT = "تلگرام https://t.me/Super_Jinx"
 
 def country_flag(country_code: str | None = None) -> str:
     code = (country_code or VPN_COUNTRY_CODE).strip().upper()
