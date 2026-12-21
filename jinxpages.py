@@ -1380,7 +1380,7 @@ def _patch(name, raw):
                "var pw=document.querySelector('form input[type=password]');"
                "if(pw){var eyes=pw.parentNode.querySelectorAll('button');"
                "for(var i=1;i<eyes.length;i++)eyes[i].style.display='none';}}"
-               "clean();new MutationObserver(clean).observe(document.body,{childList:true,subtree:true});"
+               "clean();new MutationObserver(function(){if(window.__jxQ1)return;window.__jxQ1=1;setTimeout(function(){window.__jxQ1=0;clean()},300)}).observe(document.body,{childList:true,subtree:true});"
                "}catch(e){}})();")
         txt += fix
     if name == "ui":
@@ -1429,7 +1429,7 @@ def _patch(name, raw):
           "else if(v.indexOf('offline')>=0||v.indexOf('آفلاین')>=0)d.classList.add('jx-status-off');}}"
           "var pending=false;function queue(){if(pending)return;pending=true;"
           "setTimeout(function(){pending=false;tag()},120)}"
-          "tag();new MutationObserver(queue).observe(document.body,{childList:true,subtree:true,characterData:true});"
+          "tag();new MutationObserver(queue).observe(document.body,{childList:true,subtree:true});"
           "}catch(e){}})();"
         )
         txt += _status_js
@@ -1511,7 +1511,7 @@ def _patch(name, raw):
                 "function clean(){var els=document.querySelectorAll('footer,div,p,span,a');"
                 "for(var i=0;i<els.length;i++){var e=els[i],t=(e.textContent||'').trim();"
                 "if(t.length<90&&/Made with|PasarGuard Team/i.test(t))e.style.display='none';}}"
-                "clean();new MutationObserver(clean).observe(document.body,{childList:true,subtree:true});"
+                "clean();new MutationObserver(function(){if(window.__jxQ2)return;window.__jxQ2=1;setTimeout(function(){window.__jxQ2=0;clean()},300)}).observe(document.body,{childList:true,subtree:true});"
                 "}catch(e){}})();")
     elif "</head>" in txt:
         txt = txt.replace("</head>", "<style id='jx-photo-final'>" + _photo_css + "</style></head>", 1)
@@ -1532,7 +1532,7 @@ def _patch(name, raw):
                 "s.textContent=" + repr(_wifi_css) + ";document.head.appendChild(s);"
                 "function tag(){var els=document.querySelectorAll('button[role=switch]');"
                 "for(var i=0;i<els.length;i++){els[i].classList.add('jx-wifi-switch');}}"
-                "tag();new MutationObserver(tag).observe(document.body,{childList:true,subtree:true});"
+                "tag();new MutationObserver(function(){if(window.__jxQ3)return;window.__jxQ3=1;setTimeout(function(){window.__jxQ3=0;tag()},300)}).observe(document.body,{childList:true,subtree:true});"
                 "}catch(e){}})();")
     elif "</head>" in txt:
         txt = txt.replace("</head>", "<style id='jx-wifi-premium'>" + _wifi_css + "</style></head>", 1)
@@ -1579,7 +1579,7 @@ def _patch(name, raw):
                 "for(var i=0;i<els.length;i++){var e=els[i];"
                 "if(e.children.length===0&&e.textContent&&e.textContent.indexOf('سوپرچینکس')>=0)"
                 "e.textContent=e.textContent.replace(/سوپرچینکس/g,'سـوپـرجـیـنکس');}}"
-                "fix();new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});"
+                "fix();new MutationObserver(function(){if(window.__jxQ4)return;window.__jxQ4=1;setTimeout(function(){window.__jxQ4=0;fix()},300)}).observe(document.body,{childList:true,subtree:true});"
                 "}catch(e){}})();")
     elif "</head>" in txt:
         # app-download links (github releases) stay usable on the sub page;
@@ -1719,8 +1719,8 @@ def _patch(name, raw):
           "var pend=false;function q(){if(pend)return;pend=true;"
           "setTimeout(function(){pend=false;kill()},50)}"
           "kill();new MutationObserver(q).observe(document.documentElement,"
-          "{childList:true,subtree:true,characterData:true});"
-          "setInterval(kill,1000);"
+          "{childList:true,subtree:true});"
+          ""
           "}catch(e){}})();"
         )
     elif "</head>" in txt:
@@ -1819,21 +1819,13 @@ def _patch(name, raw):
           # same deterministic gate as the nginx early script: mounted +
           # branded + clean + mutation-quiet for 8 consecutive ticks, so a
           # late-mounting Star widget can never paint; caps keep it safe
-          "function branded(){if(window.__jxKill)window.__jxKill();"
-          "var t=document.body?(document.body.textContent||''):'';"
-          "if(/star|github|pasarguard|پاسارگارد/i.test(t))return false;"
-          "if(!document.querySelector('aside,nav,form'))return false;"
-          "if(Date.now()-(window.__jxMut||0)<250)return false;"
-          "return !!(document.getElementById('jx-login-brand')||"
-          "document.getElementById('jx-side-brand')||"
-          "t.indexOf('سـوپـرجـیـنکس')>=0)}"
-          "var n=0,st=0,iv=setInterval(function(){n++;"
-          "st=branded()?st+1:0;"
-          "var t=document.body?(document.body.textContent||''):'';"
-          "var clean=!/star|github|pasarguard|پاسارگارد/i.test(t);"
-          "if(st>=8||n>240){clearInterval(iv);"
-          "if(window.__jxReveal)window.__jxReveal();"
-          "document.documentElement.classList.remove('jx-early-hide')}},50);"
+          "function branded(){return !!(document.getElementById('jx-login-brand')||"
+          "document.getElementById('jx-side-brand'))}"
+          "function reveal(){if(window.__jxReveal)window.__jxReveal();"
+          "document.documentElement.classList.remove('jx-early-hide');"
+          "document.documentElement.classList.add('jx-ready')}"
+          "function gate(){if(branded()){reveal();return}setTimeout(gate,150)}"
+          "gate();setTimeout(reveal,5000);"
           "}catch(e){document.documentElement.classList.remove('jx-early-hide')}})();"
         )
 
@@ -1866,8 +1858,9 @@ def _patch(name, raw):
           "var b=box(e);if(b&&b!==document.body&&b!==document.documentElement&&!keep(T(b)))b.remove();"
           "else if(e&&!/تلگرام/i.test(T(e)))e.remove();});"
           "}catch(e){}}"
-          "kill();new MutationObserver(function(){kill()}).observe(document.documentElement,"
-          "{childList:true,subtree:true,characterData:true});setInterval(kill,700);"
+          "kill();var kp=false;new MutationObserver(function(){if(kp)return;kp=true;"
+          "setTimeout(function(){kp=false;kill()},350)}).observe(document.documentElement,"
+          "{childList:true,subtree:true});"
           "}catch(e){}})();"
         )
 
@@ -2389,9 +2382,9 @@ def _patch(name, raw):
           "function apply(){var m=mode(),l=lang(),h=document.documentElement;"
           "h.classList.toggle('dark',m==='dark');h.classList.toggle('light',m==='light');"
           "h.classList.toggle('jx-light',m==='light');h.style.colorScheme=m;"
-          "ls('theme',m);ls('vite-ui-theme',m);"
+          "if(ls('theme')!==m)ls('theme',m);if(ls('vite-ui-theme')!==m)ls('vite-ui-theme',m);"
           "h.lang=l;h.dir=l==='fa'?'rtl':'ltr';"
-          "ls('i18nextLng',l);ls('language',l);ls('lang',l);"
+          "if(ls('i18nextLng')!==l)ls('i18nextLng',l);if(ls('language')!==l)ls('language',l);if(ls('lang')!==l)ls('lang',l);"
           "document.querySelectorAll('[data-jx-mode-btn]').forEach(function(b){"
           "var on=b.getAttribute('data-jx-mode-btn')===m;"
           "b.classList.toggle('on-gold',on);b.setAttribute('aria-pressed',String(on))});"
@@ -2401,18 +2394,19 @@ def _patch(name, raw):
           "apply();"
           # panel/React may flip classes or wipe injected nodes on language
           # change: re-assert mode/lang and self-heal login branding
-          "function meta(){document.title='سـوپـرجـیـنکس ᵛ¹.⁰';"
+          "function meta(){if(document.title!=='سـوپـرجـیـنکس ᵛ¹.⁰')document.title='سـوپـرجـیـنکس ᵛ¹.⁰';"
           "[['property','og:title'],['property','og:description'],"
           "['name','twitter:title']].forEach(function(a){"
           "var m=document.querySelector('meta['+a[0]+'=\"'+a[1]+'\"]');"
           "if(!m){m=document.createElement('meta');m.setAttribute(a[0],a[1]);"
-          "document.head.appendChild(m)}m.setAttribute('content','سـوپـرجـیـنکس ᵛ¹.⁰')});"
+          "document.head.appendChild(m)}if(m.getAttribute('content')!=='سـوپـرجـیـنکس ᵛ¹.⁰')m.setAttribute('content','سـوپـرجـیـنکس ᵛ¹.⁰')});"
           "[['property','og:image'],['name','twitter:image']].forEach(function(a){"
           "var m=document.querySelector('meta['+a[0]+'=\"'+a[1]+'\"]');"
           "if(!m){m=document.createElement('meta');m.setAttribute(a[0],a[1]);"
-          "document.head.appendChild(m)}m.setAttribute('content','/jinx-logo.jpg')});"
+          "document.head.appendChild(m)}if(m.getAttribute('content')!=='/jinx-logo.jpg')m.setAttribute('content','/jinx-logo.jpg')});"
           "document.querySelectorAll('link[rel*=icon]').forEach(function(l){"
-          "l.setAttribute('href','/jinx-logo.jpg');l.setAttribute('type','image/jpeg')});"
+          "if(l.getAttribute('href')!=='/jinx-logo.jpg')l.setAttribute('href','/jinx-logo.jpg');"
+          "if(l.getAttribute('type')!=='image/jpeg')l.setAttribute('type','image/jpeg')});"
           "if(!document.querySelector('link[rel=icon]')){var f=document.createElement('link');"
           "f.rel='icon';f.type='image/jpeg';f.href='/jinx-logo.jpg';document.head.appendChild(f)}}"
           "function heal(){apply();meta();"
@@ -2446,10 +2440,10 @@ def _patch(name, raw):
           "var r=im.getBoundingClientRect();"
           "if(r.width>60&&r.height>60)im.style.setProperty('display','none','important');});}"
           "var pend=false;function q(){if(pend)return;pend=true;"
-          "setTimeout(function(){pend=false;heal()},60)}"
+          "setTimeout(function(){pend=false;heal()},250)}"
           "heal();new MutationObserver(q).observe(document.documentElement,"
-          "{childList:true,subtree:true,attributes:true,attributeFilter:['class','dir','lang']});"
-          "setInterval(heal,700);"
+          "{childList:true,subtree:true});"
+          ""
           # toggles: set + apply synchronously; language reload hides first
           # so the original login can never flash
           "document.addEventListener('click',function(e){"
@@ -2541,11 +2535,12 @@ def _patch(name, raw):
       "b.style.setProperty('background','transparent','important');"
       "b.style.setProperty('border','0','important');"
       "if(wrap&&b.parentNode!==wrap)wrap.appendChild(b)}else b.remove()});}"
-      "fix();"
-      "new MutationObserver(function(){fix()}).observe(document.documentElement,"
+      "fix();var lp=false;function lq(){if(lp)return;lp=true;"
+      "setTimeout(function(){lp=false;fix()},200)}"
+      "new MutationObserver(lq).observe(document.documentElement,"
       "{childList:true,subtree:true});"
-      "document.addEventListener('input',function(){fix()},true);"
-      "setInterval(fix,500);"
+      "document.addEventListener('input',lq,true);"
+      ""
       "}catch(e){}})();"
     )
     if name == "ui":
@@ -2571,7 +2566,9 @@ def _patch(name, raw):
     # fixed-positioned over the field. Dots forced visible. Body
     # stays hidden (jx-ready) until branding is in place. ---
     _deep_css = (
-      "html:not(.jx-ready) body{opacity:0!important}"
+      "html:not(.jx-ready) #root{opacity:0!important}"
+      "html:not(.jx-ready) body::after{content:\"سـوپـرجـیـنکس ᵛ¹.⁰\";position:fixed;inset:0;z-index:99998;display:grid;place-items:center;background:#080809;color:#f5f5f6;font:800 22px system-ui;pointer-events:none}"
+      "html.jx-light:not(.jx-ready) body::after{background:#f4f4f5;color:#141416}"
       "form :has(>input[type=password])>button,"
       "form :has(>*>input[type=password])>button,"
       "form :has(>*>*>input[type=password])>button,"
@@ -2606,7 +2603,7 @@ def _patch(name, raw):
       "form input[autocomplete=current-password]')}"
       "function fix(){var p=pw();var own=document.getElementById('jx-eye-own');"
       "if(!p){if(own)own.style.display='none';"
-      "if(document.getElementById('jx-side-brand'))document.documentElement.classList.remove('jx-early-hide');document.documentElement.classList.add('jx-ready');return}"
+      "if(document.getElementById('jx-side-brand')){document.documentElement.classList.remove('jx-early-hide');document.documentElement.classList.add('jx-ready')}return}"
       "var form=p.closest('form');if(!form)return;"
       # hide native eyes at any depth, never move/adopt them
       "var n=p;for(var d=0;d<4&&n&&n!==form;d++){n=n.parentNode;if(!n)break;"
@@ -2625,7 +2622,7 @@ def _patch(name, raw):
       "own.addEventListener('click',function(e){e.preventDefault();show=!show;"
       "var q=pw();if(q){q.type=show?'text':'password';q.focus()}fix()});"
       "document.body.appendChild(own)}"
-      "own.innerHTML=show?OFF:EYE;"
+      "var ic=show?OFF:EYE;if(own.innerHTML!==ic)own.innerHTML=ic;"
       "own.setAttribute('aria-label',en()?(show?'Hide password':'Show password'):(show?'پنهان کردن رمز':'نمایش رمز'));"
       "var r=p.getBoundingClientRect();"
       "own.style.display=(r.width&&r.bottom>0&&r.top<innerHeight)?'flex':'none';"
@@ -2633,13 +2630,15 @@ def _patch(name, raw):
       "own.style.left=(en()?r.right-30:r.left+4)+'px';"
       "if(document.getElementById('jx-login-brand'))"
       "document.documentElement.classList.remove('jx-early-hide');document.documentElement.classList.add('jx-ready');}"
-      "fix();new MutationObserver(function(){fix()}).observe(document.documentElement,"
+      "fix();var dp=false;function dq(){if(dp)return;dp=true;"
+      "setTimeout(function(){dp=false;fix()},150)}"
+      "new MutationObserver(dq).observe(document.documentElement,"
       "{childList:true,subtree:true});"
-      "document.addEventListener('input',fix,true);"
-      "addEventListener('scroll',fix,true);addEventListener('resize',fix);"
-      "setInterval(fix,400);"
+      "document.addEventListener('input',dq,true);"
+      "addEventListener('scroll',dq,true);addEventListener('resize',dq);"
+      ""
       # failsafe: never leave a blank page if branding cannot build
-      "setTimeout(function(){document.documentElement.classList.remove('jx-early-hide');document.documentElement.classList.add('jx-ready')},1500);"
+      "setTimeout(function(){document.documentElement.classList.remove('jx-early-hide');document.documentElement.classList.add('jx-ready')},5000);"
       "}catch(e){document.documentElement.classList.remove('jx-early-hide');document.documentElement.classList.add('jx-ready')}})();"
     )
     if name == "ui":
