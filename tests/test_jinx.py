@@ -40,8 +40,8 @@ class TestPages(unittest.TestCase):
     def test_brand_dark_only_no_support_popup(self):
         ui = jinxpages.get("ui").decode()
         self.assertIn("jx-brand-css", ui)
-        self.assertIn('return "dark"', ui)
-        self.assertNotIn('data-jx-mode-btn="light"', ui)
+        self.assertIn('jxLs("jx_mode") === "light"', ui)
+        self.assertIn("jx-pref-btn", ui); self.assertIn('data-jx-mode-btn="light"', ui); self.assertIn('data-jx-lang-btn="en"', ui); self.assertNotIn("border-radius:999px", ui); self.assertNotIn("border-radius:50%", ui)
         # login: one small logo only, no big circle, eye icon not oversized
         self.assertIn("#jx-login-brand img{display:block;margin:0 auto;width:44px!important", ui)
         self.assertNotIn("width:132px", ui)
@@ -52,7 +52,7 @@ class TestPages(unittest.TestCase):
         self.assertNotIn("t.me/Jinx_ad", nginx)
         # GitHub/Star + moon toggle removed completely; one small logo; logo route must not 403
         self.assertIn('a[href*="github.com"]', ui)
-        self.assertIn("lucide-(moon|sun)", ui)
+        self.assertIn("lucide-(moon|sun|languages)", ui)
         self.assertIn("width:36px!important;height:36px!important", ui)
         self.assertNotIn("jx_bad", nginx)
         self.assertIn("location = /jinx-logo.jpg", nginx)
