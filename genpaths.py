@@ -11,11 +11,14 @@ OUT_INC = f"{DATA}/inbounds.inc"
 SLOTS = {"JX-VLESS-WS-1": (10001, "/ws/"), "JX-VLESS-WS-2": (10002, "/stream/"),
          "JX-TROJAN-WS": (10003, "/live/"), "JX-VMESS-WS": (10004, "/gw/"), "JX-VLESS-HU": (10005, "/cdn/"),
          "JX-VLESS-WS-3": (10006, "/nova/"), "JX-TROJAN-HU": (10007, "/titan/"),
-         # 20 configs per subscription: 14 main + 6 Shield; new tags get fresh random paths on upgrade
+         # 30 configs per subscription: 20 main + 10 Shield; new tags get fresh random paths on upgrade
          "JX-VLESS-WS-4": (10021, "/bolt/"), "JX-TROJAN-WS-2": (10022, "/storm/"),
          "JX-VMESS-HU": (10023, "/crown/"), "JX-VLESS-HU-2": (10024, "/ghost/"),
          "JX-TROJAN-HU-2": (10025, "/orbit/"), "JX-VLESS-WS-5": (10026, "/blaze/"),
          "JX-VMESS-WS-2": (10027, "/wave/"),
+         "JX-VLESS-WS-6": (10028, "/peak/"), "JX-TROJAN-WS-3": (10029, "/river/"),
+         "JX-VMESS-WS-3": (10030, "/star/"), "JX-VLESS-HU-3": (10031, "/sky/"),
+         "JX-TROJAN-HU-3": (10032, "/moon/"), "JX-VLESS-WS-7": (10033, "/king/"),
          # clean IP twins (group "◈ JinX Phantom"): same configs, reached through a clean IP
          "JX-VLESS-WS-1-IP": (10011, "/edge/"), "JX-VLESS-WS-2-IP": (10012, "/flow/"),
          "JX-TROJAN-WS-IP": (10013, "/pulse/"), "JX-VMESS-WS-IP": (10014, "/node/"), "JX-VLESS-HU-IP": (10015, "/up/"),
