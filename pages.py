@@ -3586,6 +3586,21 @@ html,body{{background:#080809!important;color:#f5f5f6!important}}
 .jinx-tg-link,.public-rtt,.cfg-vless,.sub-sub-url{{color:#ff6577!important;border-color:rgba(229,9,36,.24)!important}}
 .cfg-top::after,.dot{{background:#e50924!important}}
 input,select,textarea,.lock-inp,.fi{{background:#09090b!important;color:#f6f6f7!important;border:1px solid rgba(255,255,255,.12)!important}}
+/* Compatible apps download page + support */
+.apps-open-btn{{width:100%;margin-top:16px;display:flex;align-items:center;justify-content:center;gap:9px;padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,#ed1b35,#b80720)!important;color:#fff!important;border:1px solid rgba(255,75,96,.38)!important;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer}}
+.apps-open-btn i{{font-size:19px}}
+.apps-page{{display:none;position:fixed;inset:0;z-index:700;background:#080809;overflow-y:auto;padding:18px 14px 44px}}
+.apps-page.open{{display:block}}
+.apps-page-inner{{width:min(100%,720px);margin:0 auto}}
+.apps-page-head{{display:flex;align-items:flex-start;gap:14px;margin-bottom:20px}}
+.apps-back-btn{{display:inline-flex;align-items:center;gap:6px;padding:9px 13px;border-radius:11px;background:#19191c!important;color:#fff!important;border:1px solid rgba(255,255,255,.12)!important;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0}}
+.apps-platform{{margin-bottom:18px}}
+.apps-platform-title{{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:900;color:#fff;margin-bottom:10px}}
+.apps-platform-title i{{font-size:20px;color:#ff4358}}
+.download-app-logo{{width:46px;height:46px;border-radius:12px;object-fit:cover;flex-shrink:0;background:#19191c}}
+.download-go{{margin-inline-start:auto;color:#ff4358;font-size:19px}}
+.apps-support-link{{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px;padding:13px;border-radius:13px;background:#19191c;border:1px solid rgba(255,255,255,.1);color:#ff6577;font-size:12.5px;font-weight:800;text-decoration:none}}
+
 
 
 
@@ -3617,18 +3632,29 @@ input,select,textarea,.lock-inp,.fi{{background:#09090b!important;color:#f6f6f7!
   </div>
   <div class="brand-contact public-brand-contact">
     <div class="brand-contact-identity"><img class="brand-contact-logo" src="/jinx-logo.jpg" alt="سـوپـر جـینکـس"><div><div class="brand-contact-title">سـوپـر جـینکـس</div><div class="brand-contact-provider">هـمـکاری سـوپـر جـینکـس با مـحـمـدصـادق افغان</div></div></div>
-    <div class="brand-contact-links"><a class="jinx-tg-link" href="https://t.me/Super_Jinx" target="_blank" rel="noopener noreferrer"><i class="ti ti-brand-telegram"></i><span>تلگرام · t.me/Super_Jinx</span></a></div>
+    <div class="brand-contact-links"><a class="jinx-tg-link" href="https://t.me/Jinx_ad" target="_blank" rel="noopener noreferrer"><i class="ti ti-headset"></i><span>پشتیبانی · @Jinx_ad</span></a><a class="jinx-tg-link" href="https://t.me/Super_Jinx" target="_blank" rel="noopener noreferrer"><i class="ti ti-brand-telegram"></i><span>تلگرام · t.me/Super_Jinx</span></a></div>
   </div>
-  <section class="download-section" aria-label="دانلود برنامه‌های سازگار">
-    <div class="download-title">دانلود برنامه‌های سازگار</div>
-    <div class="download-subtitle">برای واردکردن لینک اشتراک، برنامهٔ متناسب با دستگاه خود را از منبع رسمی دریافت کنید.</div>
-    <div class="download-grid">
-      <a class="download-card" href="https://play.google.com/store/apps/details?id=dev.hexasoftware.v2box" target="_blank" rel="noopener noreferrer"><span class="download-app-icon"><i class="ti ti-brand-android"></i></span><span><span class="download-app-name">V2Box</span><span class="download-app-platform">Android · Google Play</span></span></a>
-      <a class="download-card" href="https://play.google.com/store/apps/details?id=app.hiddify.com" target="_blank" rel="noopener noreferrer"><span class="download-app-icon"><i class="ti ti-brand-android"></i></span><span><span class="download-app-name">Hiddify</span><span class="download-app-platform">Android · Google Play</span></span></a>
-      <a class="download-card" href="https://apps.apple.com/us/app/v2box-v2ray-client/id6446814690" target="_blank" rel="noopener noreferrer"><span class="download-app-icon"><i class="ti ti-brand-apple"></i></span><span><span class="download-app-name">V2Box</span><span class="download-app-platform">iPhone · App Store</span></span></a>
-      <a class="download-card" href="https://github.com/hiddify/hiddify-app/releases/latest" target="_blank" rel="noopener noreferrer"><span class="download-app-icon"><i class="ti ti-brand-windows"></i></span><span><span class="download-app-name">Hiddify</span><span class="download-app-platform">Windows · Official Releases</span></span></a>
+  <button type="button" class="apps-open-btn" onclick="openAppsPage()"><i class="ti ti-device-mobile-down"></i><span>دانلود برنامه‌های سازگار</span><i class="ti ti-chevron-left"></i></button>
+  <div class="apps-page" id="apps-page" role="dialog" aria-modal="true" aria-label="دانلود برنامه‌های سازگار">
+    <div class="apps-page-inner">
+      <div class="apps-page-head">
+        <button type="button" class="apps-back-btn" onclick="closeAppsPage()"><i class="ti ti-arrow-right"></i><span>بازگشت</span></button>
+        <div><div class="download-title">دانلود برنامه‌های سازگار</div><div class="download-subtitle">برنامهٔ متناسب با دستگاه خود را از منبع رسمی دریافت کنید و لینک اشتراک را داخل آن وارد کنید.</div></div>
+      </div>
+      <div class="apps-platform"><div class="apps-platform-title"><i class="ti ti-brand-android"></i> اندروید</div><div class="download-grid">
+        <a class="download-card" href="https://play.google.com/store/apps/details?id=dev.hexasoftware.v2box" target="_blank" rel="noopener noreferrer"><img class="download-app-logo" src="https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/9c/15/b3/9c15b35c-4b08-1db7-65b3-d27bfce45f3a/V2BoxIcon-0-0-1x_U007epad-0-1-85-220.png/512x512bb.jpg" alt="V2Box" loading="lazy"><span><span class="download-app-name">V2Box</span><span class="download-app-platform">Android · Google Play</span></span><i class="ti ti-download download-go"></i></a>
+        <a class="download-card" href="https://play.google.com/store/apps/details?id=app.hiddify.com" target="_blank" rel="noopener noreferrer"><img class="download-app-logo" src="https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/a3/ac/3a/a3ac3a57-9b77-b5e8-51ed-c7dd344dcbd8/AppIcon-0-0-1x_U007epad-0-1-sRGB-85-220.png/512x512bb.jpg" alt="Hiddify" loading="lazy"><span><span class="download-app-name">Hiddify</span><span class="download-app-platform">Android · Google Play</span></span><i class="ti ti-download download-go"></i></a>
+      </div></div>
+      <div class="apps-platform"><div class="apps-platform-title"><i class="ti ti-brand-apple"></i> آیفون</div><div class="download-grid">
+        <a class="download-card" href="https://apps.apple.com/us/app/v2box-v2ray-client/id6446814690" target="_blank" rel="noopener noreferrer"><img class="download-app-logo" src="https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/9c/15/b3/9c15b35c-4b08-1db7-65b3-d27bfce45f3a/V2BoxIcon-0-0-1x_U007epad-0-1-85-220.png/512x512bb.jpg" alt="V2Box" loading="lazy"><span><span class="download-app-name">V2Box</span><span class="download-app-platform">iPhone · App Store</span></span><i class="ti ti-download download-go"></i></a>
+        <a class="download-card" href="https://apps.apple.com/us/app/hiddify-proxy-vpn/id6596777532" target="_blank" rel="noopener noreferrer"><img class="download-app-logo" src="https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/a3/ac/3a/a3ac3a57-9b77-b5e8-51ed-c7dd344dcbd8/AppIcon-0-0-1x_U007epad-0-1-sRGB-85-220.png/512x512bb.jpg" alt="Hiddify" loading="lazy"><span><span class="download-app-name">Hiddify</span><span class="download-app-platform">iPhone · App Store</span></span><i class="ti ti-download download-go"></i></a>
+      </div></div>
+      <div class="apps-platform"><div class="apps-platform-title"><i class="ti ti-brand-windows"></i> ویندوز</div><div class="download-grid">
+        <a class="download-card" href="https://github.com/hiddify/hiddify-app/releases/latest" target="_blank" rel="noopener noreferrer"><img class="download-app-logo" src="https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/a3/ac/3a/a3ac3a57-9b77-b5e8-51ed-c7dd344dcbd8/AppIcon-0-0-1x_U007epad-0-1-sRGB-85-220.png/512x512bb.jpg" alt="Hiddify" loading="lazy"><span><span class="download-app-name">Hiddify</span><span class="download-app-platform">Windows · Official Releases</span></span><i class="ti ti-download download-go"></i></a>
+      </div></div>
+      <a class="apps-support-link" href="https://t.me/Jinx_ad" target="_blank" rel="noopener noreferrer"><i class="ti ti-headset"></i><span>پشتیبانی · @Jinx_ad</span></a>
     </div>
-  </section>
+  </div>
 </div>
 <script>
 const UUID_KEY='{uuid_key}';
@@ -3643,6 +3669,7 @@ async function measurePublicRtt(){{const el=document.getElementById('public-rtt'
 applyTheme(true);measurePublicRtt();setInterval(measurePublicRtt,30000);
 const PUBLIC_I18N={{'تازه‌سازی':'Refresh','در حال بارگذاری...':'Loading...','گروه دسترسی':'Access Group','آخرین بروزرسانی:':'Last updated:','کپی لینک ساب':'Copy subscription link','QR کل':'Group QR','کپی همه‌ی کانفیگ‌ها':'Copy all configurations','تمام لینک‌های فعال این گروه را یک‌جا کپی کن':'Copy all active links at once','کپی همه':'Copy all','کانفیگ‌های فعال':'Active configs','اتصالات زنده':'Live connections','آنلاین':'Online','کل مصرف':'Total usage','سهمیه و اعتبار گروه':'Group quota and validity','دانلود برنامه‌های سازگار':'Download compatible apps','برای واردکردن لینک اشتراک، برنامهٔ متناسب با دستگاه خود را از منبع رسمی دریافت کنید.':'Download a compatible client from its official store to import your subscription.','پشتیبانی':'Support','لینک کانفیگ':'Config link','لینک ساب کلاینت':'Client subscription link','کپی لینک':'Copy link','کپی ساب کلاینت':'Copy client subscription','نمایش لینک کانفیگ':'Show config link','پنهان کردن لینک':'Hide config link','ترافیک دانلود':'Download traffic','ترافیک آپلود':'Upload traffic','سرعت دانلود':'Download speed','سرعت آپلود':'Upload speed','آمار زندهٔ انتقال داده':'Live traffic statistics','حجم دانلود':'Download volume','حجم آپلود':'Upload volume','کانفیگ‌ها':'Configurations','عدد':'items','اتصال':'connection','مصرف شده':'used','سهمیه:':'Quota:','سهمیه: <b>نامحدود</b>':'Quota: <b>Unlimited</b>','اعتبار:':'Validity:','نامحدود':'Unlimited','روز مانده':'days left','اعتبار نامحدود':'Unlimited validity','محدودیت حجمی فعال نیست':'No traffic limit is active','مصرف‌شده:':'Used:','از':'of','QR کانفیگ':'Configuration QR','QR ساب':'Subscription QR','لینک کپی شد ✓':'Link copied ✓','لینک ساب کلاینت کپی شد ✓':'Client subscription copied ✓','همه‌ی':'all','کانفیگی برای کپی نیست':'No configurations to copy','داده تازه شد':'Data refreshed','تازه‌سازی ناموفق بود':'Refresh failed','خطا در بارگذاری':'Loading failed','آنلاین':'Online','فعال':'Active','غیرفعال':'Inactive','مصرف‌شده:':'Used:','سرعت از اختلاف شمارنده‌های واقعی بین درخواست‌های متوالی محاسبه می‌شود؛ در اولین بارگذاری ممکن است صفر باشد.':'Speed is calculated from real counter deltas between requests; it may be zero on first load.'}};
 Object.assign(PUBLIC_I18N, {{"بستن":"Close","هـمـکاری سـوپـر جـینکـس با مـحـمـدصـادق افغان":"Super JinX in cooperation with Muhammad Sadiq Afghan","رمز اشتباه است":"Incorrect password","همه کانفیگ‌ها":"All configurations","نمودار سرعت واقعی":"Real-time speed chart","ساب گروه:":"Subscription group:","کانفیگ کپی شد ✓":"Configuration copied ✓","لینک ساب کپی شد ✓":"Subscription link copied ✓","اطلاعات تازه شد":"Information refreshed","خطا در بارگذاری":"Failed to load","کانفیگ کپی شد":"Configuration copied","تازه‌سازی ناموفق بود":"Refresh failed","همه‌ی":"all","داده تازه شد":"Data refreshed","آخرین بروزرسانی:":"Last updated:","محدودیت حجمی فعال نیست":"No traffic limit is active","مصرف شده":"used","سهمیه:":"Quota:","اعتبار:":"Validity:","مصرف‌شده:":"Used:","از":"of","اتصال":"connection","روز مانده":"days left","نامحدود":"Unlimited","فعال":"Active","غیرفعال":"Inactive","QR کانفیگ":"Configuration QR","QR ساب":"Subscription QR","آنلاین":"Online"}});
+Object.assign(PUBLIC_I18N, {{"پشتیبانی · @Jinx_ad":"Support · @Jinx_ad","بازگشت":"Back","اندروید":"Android","آیفون":"iPhone","ویندوز":"Windows","برنامهٔ متناسب با دستگاه خود را از منبع رسمی دریافت کنید و لینک اشتراک را داخل آن وارد کنید.":"Download a compatible client from its official source and import your subscription link."}});
 Object.assign(PUBLIC_I18N, {{"حالت روشن":"Light mode","حالت تاریک":"Dark mode","تازه‌سازی":"Refresh","تأخیر تا پنل":"Panel latency"}});
 const PUBLIC_I18N_TEXT_ORIGINALS=new WeakMap();
 function translatePublic(lang){{
@@ -3922,6 +3949,9 @@ async function init(){{
   }}
 }}
 
+function openAppsPage(){{document.getElementById('apps-page').classList.add('open');document.body.style.overflow='hidden';window.scrollTo(0,0)}}
+function closeAppsPage(){{document.getElementById('apps-page').classList.remove('open');document.body.style.overflow=''}}
+document.addEventListener('keydown',e=>{{if(e.key==='Escape')closeAppsPage()}});
 init();
 </script>
 </body></html>"""

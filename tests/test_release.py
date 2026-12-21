@@ -70,7 +70,7 @@ class SuperJinXReleaseTests(unittest.TestCase):
         self.assertEqual(main.APP_NAME, "سـوپـر جـینکـس")
         self.assertEqual(main.client_config_name(), "جینکس | 𝐒𝐮𝐩𝐞𝐫 𝐉𝐢𝐧𝐗")
         headers = main._subscription_headers(main.client_config_name())
-        self.assertEqual(headers["support-url"], "https://t.me/Super_Jinx")
+        self.assertEqual(headers["support-url"], "https://t.me/Jinx_ad")
         for html in (LOGIN_HTML, DASHBOARD_HTML):
             self.assertIn("سـوپـر جـینکـس", html)
             # Signature belongs only in the GitHub README, not the panel.
@@ -115,6 +115,20 @@ class SuperJinXReleaseTests(unittest.TestCase):
         self.assertIn("--accent:#e50924", html)
         self.assertNotIn("{{{{", html)
         self.assertIn("t.me/Super_Jinx", html)
+        # Support on the subscription page is @Jinx_ad; cooperation stays,
+        # the signature does not appear there.
+        self.assertIn("https://t.me/Jinx_ad", html)
+        self.assertIn("پشتیبانی · @Jinx_ad", html)
+        self.assertIn("هـمـکاری سـوپـر جـینکـس با مـحـمـدصـادق افغان", html)
+        self.assertNotIn("متعلق به سـوپـر جـینکـس", html)
+        # One button opens the compatible-apps download page with real
+        # app logos for Android, iPhone and Windows.
+        self.assertIn("openAppsPage()", html)
+        self.assertIn('id="apps-page"', html)
+        self.assertIn("mzstatic.com", html)
+        self.assertIn("V2BoxIcon", html)
+        for platform in ("اندروید", "آیفون", "ویندوز"):
+            self.assertIn(platform, html)
 
 
 class ExistingDataBootstrapTests(unittest.IsolatedAsyncioTestCase):

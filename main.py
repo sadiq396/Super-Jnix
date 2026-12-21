@@ -200,7 +200,7 @@ def _subscription_headers(title: str, *, upload: int = 0, download: int = 0,
         "subscription-announce": announcement,
         "subscription-userinfo": info,
         "profile-update-interval": "12",
-        "support-url": "https://t.me/Super_Jinx",
+        "support-url": "https://t.me/Jinx_ad",
         "content-disposition": 'attachment; filename="super-jinx.txt"',
     }
 
