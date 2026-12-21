@@ -258,7 +258,7 @@ class TestPages(unittest.TestCase):
         self.assertEqual(nginx.count('localStorage.getItem("jx_lang")'), 2)  # early, pre-panel
         self.assertIn('__l="fa"', nginx)
         self.assertIn('localStorage.setItem("i18nextLng",__l)', nginx)
-        self.assertIn("jinx-ui.js?v=20261221k", nginx)
+        self.assertIn("jinx-ui.js?v=20261221l", nginx)
         for line in nginx.splitlines():  # no stray single quote inside sub_filter (nginx crash)
             if "sub_filter " in line:
                 self.assertEqual(line.count("'"), 4, line[:80])
@@ -311,7 +311,19 @@ class TestPages(unittest.TestCase):
         self.assertIn("else b.remove()",ui)
         self.assertIn("h.textContent='سـوپـرجـیـنکس'",ui)
         self.assertIn("p.textContent='ᵛ¹.⁰'",ui)
-        self.assertIn("width:min(430px,calc(100vw - 24px))",ui)  # footer fits phone
+        # 500px live: card cut on left + password placeholder clipped.
+        # Fixed min(430px,100vw-24px) overflowed the narrower React parent;
+        # in RTL the overflow goes left and is clipped. Width must be
+        # relative to the parent, capped at 430px.
+        self.assertIn("form.jx-login-card",ui)
+        self.assertIn("width:100%!important;max-width:min(430px,100%)!important;margin-inline:auto!important",ui)
+        self.assertIn("#jx-login-foot{width:100%!important;max-width:min(430px,100%)!important",ui)
+        self.assertIn("#jx-login-brand{text-align:center!important;margin:0 auto 12px!important;width:100%!important",ui)
+        self.assertIn(".jx-login-ancestor{background:#080809",ui)
+        self.assertIn("min-width:0!important;max-width:100%!important;margin-inline:auto!important",ui)
+        self.assertIn("input.jx-pw{padding-inline-start:12px!important;padding-inline-end:48px!important}",ui)
+        self.assertIn("input::placeholder{color:#85858c!important;opacity:1!important;text-align:start!important}",ui)
+        self.assertNotIn("width:min(430px,calc(100vw - 24px))",ui)
 
 if __name__ == "__main__":
     unittest.main()
