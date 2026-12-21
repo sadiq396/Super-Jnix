@@ -257,7 +257,7 @@ class TestPages(unittest.TestCase):
         self.assertEqual(nginx.count('localStorage.getItem("jx_lang")'), 2)  # early, pre-panel
         self.assertIn('__l="fa"', nginx)
         self.assertIn('localStorage.setItem("i18nextLng",__l)', nginx)
-        self.assertIn("jinx-ui.js?v=20261221p", nginx)
+        self.assertIn("jinx-ui.js?v=20261221q", nginx)
         for line in nginx.splitlines():  # no stray single quote inside sub_filter (nginx crash)
             if "sub_filter " in line:
                 self.assertEqual(line.count("'"), 4, line[:80])
@@ -453,3 +453,30 @@ class TestFastStart(unittest.TestCase):
         self.assertIn(") &", ep.split("alembic")[1][:120])
         boot = open(os.path.join(ROOT, "bootstrap.py"), encoding="utf-8").read()
         self.assertIn("time.sleep(0.25)", boot)
+
+
+class TestPersistAndPreview(unittest.TestCase):
+    def test_language_branding_and_mode_persist(self):
+        ui = jinxpages.get("ui").decode()
+        self.assertIn("jx-persist-final", ui)
+        self.assertIn("document.getElementById('jx-login-brand')", ui)
+        self.assertIn("b.id='jx-login-brand'", ui)  # self-heal after rerender
+        self.assertIn("html.jx-light body:has(#jx-login-brand) form.jx-login-card", ui)
+        self.assertIn("form button[type=submit]{background:linear-gradient(135deg,#ed1b35", ui)
+        self.assertIn("jx-early-hide", ui)  # no original flash on lang reload
+        nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
+        self.assertIn('form button[type="submit"]{background:linear-gradient(135deg,#ed1b35', nginx)
+        self.assertIn("jinx-ui.js?v=20261221q", nginx)
+
+    def test_link_preview_own_name_logo(self):
+        for name in ("home", "wait", "sub"):
+            t = jinxpages.get(name).decode()
+            self.assertIn("<title>سـوپـرجـیـنکس", t, name)
+            self.assertIn('property="og:title" content="سـوپـرجـیـنکس', t, name)
+            self.assertIn('property="og:image" content="/jinx-logo.jpg"', t, name)
+            self.assertIn('rel="icon" type="image/jpeg" href="/jinx-logo.jpg"', t, name)
+        ui = jinxpages.get("ui").decode()
+        self.assertIn("document.title='سـوپـرجـیـنکس ᵛ¹.⁰'", ui)
+        nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
+        self.assertIn("<head><title>سـوپـرجـیـنکس ᵛ¹.⁰</title>", nginx)
+        self.assertIn('property="og:image" content="/jinx-logo.jpg"', nginx)

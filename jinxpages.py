@@ -2330,6 +2330,127 @@ def _patch(name, raw):
                           "<style id='jx-display-one'>" + _disp_css + "</style>"
                           "<script>" + _disp_js + "</script></body>", 1)
 
+    # --- persist final: language change / React rerender must never bring
+    # back the original login (lion-sword, blue button, moon/language
+    # icons, no branding -- user screenshot 239525_3_bd4x.jpg), and the
+    # dark/light toggle must actually switch. Root causes: React rerenders
+    # on language change wipe injected brand/footer/pref nodes and the
+    # fix() layers returned early when the brand was gone; the fine-system
+    # login rules were unconditional dark, so light mode never showed.
+    # This layer self-heals branding, hides native icon buttons on login,
+    # forces the red primary without depending on the brand node, and
+    # gives light mode real surfaces. ---
+    if name == "ui":
+        _persist_css = (
+          # red primary + framed buttons even before/without brand node
+          "form button[type=submit]{background:linear-gradient(135deg,#ed1b35,#b80720)!important;"
+          "border:1px solid rgba(255,75,96,.5)!important;color:#fff!important}"
+          # light mode actually switches (login + panel + sidebar)
+          "html.jx-light{color-scheme:light!important}"
+          "html.jx-light,html.jx-light body,html.jx-light #root,html.jx-light main,"
+          "html.jx-light body:has(#jx-login-brand),html.jx-light body:has(#jx-login-brand) #root,"
+          "html.jx-light body:has(#jx-login-brand) main,"
+          "html.jx-light body:has(#jx-login-brand) .jx-login-ancestor"
+          "{background:#f4f4f5!important;background-image:none!important;color:#141416!important}"
+          "html.jx-light :is([data-slot=card],[class*=card]),"
+          "html.jx-light body:has(#jx-login-brand) form.jx-login-card"
+          "{background:#ffffff!important;border:1px solid #e2e2e6!important;color:#141416!important;"
+          "box-shadow:0 18px 42px -24px rgba(0,0,0,.25)!important}"
+          "html.jx-light :is(button,[role=button]):not([role=switch]):not([type=submit])"
+          "{background:#ffffff!important;color:#141416!important;border:1px solid #d8d8de!important}"
+          "html.jx-light body:has(#jx-login-brand) form button:not(.jx-eye):not([type=submit])"
+          "{background:#ffffff!important;color:#141416!important;border:1px solid #d8d8de!important}"
+          "html.jx-light :is(input,select,textarea):not([type=checkbox]):not([type=radio]),"
+          "html.jx-light body:has(#jx-login-brand) form input"
+          "{background:#ffffff!important;color:#141416!important;border:1px solid #d8d8de!important}"
+          "html.jx-light #jx-login-brand h1{color:#141416!important}"
+          "html.jx-light #jx-login-brand p{color:#52525b!important}"
+          "html.jx-light #jx-login-foot a.jx-coop{background:#ffffff!important;color:#141416!important;"
+          "border:1px solid #d8d8de!important}"
+          "html.jx-light :is(aside,[data-slot=sidebar],[data-sidebar=sidebar])"
+          "{background:#ffffff!important;border:1px solid #e2e2e6!important;color:#27272a!important}"
+          "html.jx-light :is(aside,[data-slot=sidebar],[data-sidebar=sidebar]) :is(a,button)"
+          "{color:#27272a!important}"
+          "html.jx-light .jx-pref-btn{background:#ffffff!important;color:#141416!important;"
+          "border:1px solid #d8d8de!important}"
+          ".jx-pref-menu button.on-gold,.jx-pref-menu button.on-pink"
+          "{background:linear-gradient(135deg,#ed1b35,#b80720)!important;color:#fff!important}"
+        )
+        txt += (
+          ";(function(){try{var s=document.createElement('style');s.id='jx-persist-final';"
+          "s.textContent=" + repr(_persist_css) +
+          ";(document.head||document.documentElement).appendChild(s);"
+          "function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);"
+          "localStorage.setItem(k,v)}catch(e){return null}}"
+          "function mode(){return ls('jx_mode')==='light'?'light':'dark'}"
+          "function lang(){var l=ls('jx_lang');return l==='en'?'en':'fa'}"
+          "function apply(){var m=mode(),l=lang(),h=document.documentElement;"
+          "h.classList.toggle('dark',m==='dark');h.classList.toggle('light',m==='light');"
+          "h.classList.toggle('jx-light',m==='light');h.style.colorScheme=m;"
+          "ls('theme',m);ls('vite-ui-theme',m);"
+          "h.lang=l;h.dir=l==='fa'?'rtl':'ltr';"
+          "ls('i18nextLng',l);ls('language',l);ls('lang',l);"
+          "document.querySelectorAll('[data-jx-mode-btn]').forEach(function(b){"
+          "var on=b.getAttribute('data-jx-mode-btn')===m;"
+          "b.classList.toggle('on-gold',on);b.setAttribute('aria-pressed',String(on))});"
+          "document.querySelectorAll('[data-jx-lang-btn]').forEach(function(b){"
+          "var on=b.getAttribute('data-jx-lang-btn')===l;"
+          "b.classList.toggle('on-pink',on);b.setAttribute('aria-pressed',String(on))});}"
+          "apply();"
+          # panel/React may flip classes or wipe injected nodes on language
+          # change: re-assert mode/lang and self-heal login branding
+          "function meta(){document.title='سـوپـرجـیـنکس ᵛ¹.⁰';"
+          "[['property','og:title'],['property','og:description'],"
+          "['name','twitter:title']].forEach(function(a){"
+          "var m=document.querySelector('meta['+a[0]+'=\"'+a[1]+'\"]');"
+          "if(!m){m=document.createElement('meta');m.setAttribute(a[0],a[1]);"
+          "document.head.appendChild(m)}m.setAttribute('content','سـوپـرجـیـنکس ᵛ¹.⁰')});"
+          "[['property','og:image'],['name','twitter:image']].forEach(function(a){"
+          "var m=document.querySelector('meta['+a[0]+'=\"'+a[1]+'\"]');"
+          "if(!m){m=document.createElement('meta');m.setAttribute(a[0],a[1]);"
+          "document.head.appendChild(m)}m.setAttribute('content','/jinx-logo.jpg')});"
+          "document.querySelectorAll('link[rel*=icon]').forEach(function(l){"
+          "l.setAttribute('href','/jinx-logo.jpg');l.setAttribute('type','image/jpeg')});"
+          "if(!document.querySelector('link[rel=icon]')){var f=document.createElement('link');"
+          "f.rel='icon';f.type='image/jpeg';f.href='/jinx-logo.jpg';document.head.appendChild(f)}}"
+          "function heal(){apply();meta();"
+          "var pw=document.querySelector('form input[type=password]');"
+          "if(!pw||document.querySelector('[data-sidebar=sidebar]'))return;"
+          "var form=pw.closest('form');if(!form)return;"
+          "form.classList.add('jx-login-card');"
+          "if(!document.getElementById('jx-login-brand')){"
+          "var b=document.createElement('div');b.id='jx-login-brand';"
+          "b.innerHTML='<img src=\"/jinx-logo.jpg\" alt=\"سـوپـرجـیـنکس\">"
+          "<h1 dir=\"rtl\">سـوپـرجـیـنکس</h1><p dir=\"ltr\">ᵛ¹.⁰</p>';"
+          "form.parentNode.insertBefore(b,form);}"
+          # native moon/language icon buttons never show on login
+          "document.querySelectorAll('button').forEach(function(btn){"
+          "if(form.contains(btn)||btn.closest('.jx-pref'))return;"
+          "if(btn.querySelector('svg')&&!(btn.textContent||'').trim())"
+          "btn.style.setProperty('display','none','important');});"
+          # original lion-sword artwork never shows
+          "document.querySelectorAll('img,svg').forEach(function(im){"
+          "if(im.closest('#jx-login-brand,.jx-pref,#jx-login-foot,form'))return;"
+          "var r=im.getBoundingClientRect();"
+          "if(r.width>60&&r.height>60)im.style.setProperty('display','none','important');});}"
+          "var pend=false;function q(){if(pend)return;pend=true;"
+          "setTimeout(function(){pend=false;heal()},60)}"
+          "heal();new MutationObserver(q).observe(document.documentElement,"
+          "{childList:true,subtree:true,attributes:true,attributeFilter:['class','dir','lang']});"
+          "setInterval(heal,700);"
+          # toggles: set + apply synchronously; language reload hides first
+          # so the original login can never flash
+          "document.addEventListener('click',function(e){"
+          "var t=e.target&&e.target.closest?e.target.closest('[data-jx-mode-btn],[data-jx-lang-btn]'):null;"
+          "if(!t)return;"
+          "if(t.hasAttribute('data-jx-mode-btn')){ls('jx_mode',t.getAttribute('data-jx-mode-btn'));apply();}"
+          "if(t.hasAttribute('data-jx-lang-btn')){var l=t.getAttribute('data-jx-lang-btn');"
+          "if(l!==lang()){ls('jx_lang',l);apply();"
+          "document.documentElement.classList.add('jx-early-hide');"
+          "setTimeout(function(){location.reload()},60);}}},true);"
+          "}catch(e){}})();"
+        )
+
     # --- fast start: never sit on the spinner. Wait page polls the panel
     # every 600ms and reloads the moment it answers (was fixed 5s reload);
     # home polls readiness fast and enters at once when ready. ---
@@ -2346,6 +2467,19 @@ def _patch(name, raw):
         txt = txt.replace("timer=setTimeout(poll,3500)", "timer=setTimeout(poll,900)")
         txt = txt.replace("setTimeout(poll,400)", "setTimeout(poll,0)")
         txt = txt.replace("var c=4;", "var c=1;")
+
+    # link preview / tab: own name + logo everywhere, never PasarGuard/lion
+    if "</head>" in txt:
+        txt = txt.replace("<title>Super JinX", "<title>سـوپـرجـیـنکس")
+        txt = txt.replace("</head>",
+          '<meta property="og:title" content="سـوپـرجـیـنکس ᵛ¹.⁰">'
+          '<meta property="og:description" content="سـوپـرجـیـنکس ᵛ¹.⁰">'
+          '<meta property="og:image" content="/jinx-logo.jpg">'
+          '<meta name="twitter:card" content="summary">'
+          '<meta name="twitter:title" content="سـوپـرجـیـنکس ᵛ¹.⁰">'
+          '<meta name="twitter:image" content="/jinx-logo.jpg">'
+          '<link rel="icon" type="image/jpeg" href="/jinx-logo.jpg">'
+          '<link rel="apple-touch-icon" href="/jinx-logo.jpg"></head>', 1)
 
     return txt.encode("utf-8")
 
