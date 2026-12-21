@@ -258,7 +258,7 @@ class TestPages(unittest.TestCase):
         self.assertEqual(nginx.count('localStorage.getItem("jx_lang")'), 2)  # early, pre-panel
         self.assertIn('__l="fa"', nginx)
         self.assertIn('localStorage.setItem("i18nextLng",__l)', nginx)
-        self.assertIn("jinx-ui.js?v=20261221g", nginx)
+        self.assertIn("jinx-ui.js?v=20261221h", nginx)
         for line in nginx.splitlines():  # no stray single quote inside sub_filter (nginx crash)
             if "sub_filter " in line:
                 self.assertEqual(line.count("'"), 4, line[:80])
@@ -266,6 +266,26 @@ class TestPages(unittest.TestCase):
                 # anchor )$/i crashes nginx ("invalid variable name"), so the
                 # early script must stay $-free (use (?![^]) for end-of-string)
                 self.assertNotIn("$", line, line[:80])
+
+    def test_premium_final_every_surface(self):
+        # user 2026-12-21: subscription + main panel, everything excellent,
+        # FineVPN sample = compact framed tidy responsive; blue accent,
+        # red/green only for status
+        for name in ("home", "wait", "sub", "ui"):
+            t = jinxpages.get(name).decode()
+            self.assertIn("jx-premium-final", t, name)
+            self.assertGreater(t.rindex("jx-premium-final"), t.rindex("jx-fit-final"), name)
+            self.assertIn("--ac:#5b8def!important", t, name)      # blue, not red accent
+            self.assertIn(".btn{min-height:40px!important", t, name)   # compact sub buttons
+            self.assertIn(".dock{height:56px!important", t, name)      # compact dock
+            self.assertIn(".cfg{padding:10px!important", t, name)      # framed config rows
+            self.assertIn("@media(min-width:1024px){.app{max-width:640px!important}}", t, name)
+            self.assertIn("@media(max-width:420px)", t, name)
+            self.assertNotIn("width:100vw!important", t, name)
+        ui = jinxpages.get("ui").decode()
+        self.assertIn("main h1{font-size:21px!important", ui)    # dashboard type scale
+        self.assertIn("[role=menuitem],[role=option]){min-height:32px!important", ui)
+        self.assertIn("https://t.me/Super_Jinx", ui)              # Telegram kept
 
 if __name__ == "__main__":
     unittest.main()

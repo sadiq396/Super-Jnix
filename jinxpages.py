@@ -2001,6 +2001,71 @@ def _patch(name, raw):
     elif "</head>" in txt:
         txt = txt.replace("</head>", "<style id='jx-fit-final'>" + _fit_css + "</style></head>", 1)
 
+    # --- premium final: EVERY surface excellent like the FineVPN sample
+    # (compact framed cards/buttons, tidy spacing, fits phone+laptop).
+    # Accent is the sample-photo blue; red/green ONLY for status. ---
+    _premium_css = (
+      ":root{--ac:#5b8def!important;--acr:91,141,239!important;--ac2:#dbe7fd!important;"
+      "--ac3:#4f7fe0!important;--ac3r:79,127,224!important;--aci:#fff!important;--am:#5b8def!important}"
+      "::selection{background:rgba(91,141,239,.35)}"
+      "*{scrollbar-width:thin;scrollbar-color:#333338 transparent}"
+      # main panel: dashboard/users tidy framed, compact type scale
+      "html:not(.jx-light) main h1{font-size:21px!important;line-height:1.35!important}"
+      "html:not(.jx-light) main h2{font-size:16px!important;line-height:1.4!important}"
+      "html:not(.jx-light) main h3{font-size:14px!important}"
+      "html:not(.jx-light) :is([data-slot=card],[class*=card]){background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.008)),#141416!important;"
+      "border:1px solid #2c2c30!important;border-radius:10px!important;"
+      "box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 14px 34px -24px rgba(0,0,0,.9)!important}"
+      "html:not(.jx-light) :is([role=dialog],[class*=dialog],[class*=popover],[class*=sheet],[role=menu])"
+      "{background:#161618!important;border:1px solid #333338!important;border-radius:10px!important;"
+      "box-shadow:0 24px 60px -24px rgba(0,0,0,.95)!important}"
+      "html:not(.jx-light) :is([role=menuitem],[role=option]){min-height:32px!important;padding:6px 10px!important;"
+      "font-size:12.5px!important;border-radius:7px!important}"
+      "html:not(.jx-light) :is([class*=badge],[data-slot=badge]){min-height:20px!important;padding:2px 8px!important;"
+      "font-size:11px!important;border-radius:7px!important;border:1px solid #333338!important;background:#1a1a1c!important;color:#d6d6db!important}"
+      "html:not(.jx-light) table tbody tr{transition:background .15s ease}"
+      "html:not(.jx-light) input:focus,html:not(.jx-light) select:focus,html:not(.jx-light) textarea:focus,"
+      "html:not(.jx-light) button:focus-visible{border-color:#5b8def!important;"
+      "box-shadow:0 0 0 3px rgba(91,141,239,.22)!important;outline:none!important}"
+      # subscription/home/wait custom pages: compact premium, framed
+      ".app{width:100%!important;max-width:560px!important;margin-inline:auto!important;"
+      "padding-inline:12px!important;box-sizing:border-box!important}"
+      "@media(min-width:1024px){.app{max-width:640px!important}}"
+      ".top{padding:2px 2px 12px!important;gap:10px!important}"
+      ".mark{width:42px!important;height:42px!important;border-radius:11px!important}"
+      ".tbtn{width:36px!important;height:36px!important;border-radius:9px!important}"
+      ".btn{min-height:40px!important;padding:8px 14px!important;border-radius:10px!important;"
+      "font-size:13px!important;font-weight:700!important;gap:7px!important}"
+      ".btn.big,.big{min-height:46px!important;font-size:14px!important;border-radius:11px!important}"
+      ".btn.pri,.pri{background:linear-gradient(180deg,#6b9bf2,#4f7fe0)!important;color:#fff!important;"
+      "border:1px solid #6b9bf2!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 10px 24px -14px rgba(79,127,224,.85)!important}"
+      ".btn.tg,.tg{background:linear-gradient(180deg,#35a9e8,#2298d6)!important;border:1px solid #35a9e8!important;color:#fff!important}"
+      ".dock{height:56px!important;border-radius:14px!important;padding:5px!important;gap:3px!important;"
+      "max-width:min(430px,calc(100vw - 16px))!important;background:rgba(18,18,20,.92)!important;"
+      "border:1px solid #333338!important;box-shadow:0 18px 44px -20px rgba(0,0,0,.95)!important}"
+      ".sec{padding:14px 0 6px!important}"
+      ".bento{gap:8px!important}.cd2{gap:6px!important;margin-top:8px!important}"
+      ".cfg{padding:10px!important;border-radius:10px!important;gap:8px!important;"
+      "background:#141416!important;border:1px solid #2c2c30!important}"
+      ":is(.glass,.tile2,.hero,.sheet){background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.008)),#141416!important;"
+      "border:1px solid #2c2c30!important;border-radius:10px!important;min-width:0!important}"
+      ".chip{height:24px!important;padding:2px 9px!important;border-radius:7px!important;font-size:11px!important}"
+      ".seg{gap:3px!important}.seg button{min-height:32px!important;padding:6px 10px!important;"
+      "font-size:12px!important;border-radius:8px!important}"
+      ".apl{gap:6px!important;padding:10px 12px 12px!important}"
+      ".foot{padding:8px 0 4px!important;font-size:11.5px!important}"
+      "@media(max-width:420px){.app{padding-inline:10px!important}"
+      ".cd2{grid-template-columns:repeat(2,1fr)!important}"
+      ".btn{min-height:38px!important;font-size:12.5px!important}"
+      ".dock{height:52px!important;left:8px!important;right:8px!important}}"
+      "@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}"
+    )
+    if name == "ui":
+        txt += (";(function(){try{var s=document.createElement('style');s.id='jx-premium-final';"
+                "s.textContent=" + repr(_premium_css) + ";(document.head||document.documentElement).appendChild(s)}catch(e){}})();")
+    elif "</head>" in txt:
+        txt = txt.replace("</head>", "<style id='jx-premium-final'>" + _premium_css + "</style></head>", 1)
+
     return txt.encode("utf-8")
 
 _CACHE = {}
