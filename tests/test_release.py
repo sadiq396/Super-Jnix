@@ -7,6 +7,7 @@ import ipaddress
 import os
 import tempfile
 import unittest
+from pathlib import Path
 
 from starlette.requests import Request
 
@@ -72,9 +73,14 @@ class SuperJinXReleaseTests(unittest.TestCase):
         self.assertEqual(headers["support-url"], "https://t.me/Super_Jinx")
         for html in (LOGIN_HTML, DASHBOARD_HTML):
             self.assertIn("سـوپـر جـینکـس", html)
-            self.assertIn("متعلق به سـوپـر جـینکـس", html)
+            # Signature belongs only in the GitHub README, not the panel.
+            self.assertNotIn("متعلق به سـوپـر جـینکـس", html)
             self.assertIn("/jinx-logo.jpg", html)
             self.assertNotIn("FineVPN", html)
+        self.assertIn(
+            "متعلق به سـوپـر جـینکـس",
+            Path(__file__).resolve().parents[1].joinpath("README.md").read_text(),
+        )
 
     def test_quick_group_creates_ten_profiles(self):
         self.assertEqual(len(main.QUICK_PROFILES), 10)
