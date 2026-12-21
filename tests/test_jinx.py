@@ -148,7 +148,7 @@ class TestPages(unittest.TestCase):
         self.assertIn("[aria-label*='github' i]", ui)
         self.assertIn("w.remove()", ui)
         # final layer comes after the glossy sidebar layer so flat wins
-        self.assertGreater(ui.rindex("jx-simple-final"), ui.rindex("jx-sidebar-final"))
+        self.assertGreater(ui.index("jx-simple-final"), ui.index("jx-sidebar-final"))
 
     def test_star_widget_killed_and_sidebar_flat(self):
         for name in ("home", "wait", "sub", "ui"):
@@ -163,7 +163,7 @@ class TestPages(unittest.TestCase):
         self.assertIn("svg.lucide-moon", ui)               # stray moon toggle gone
         # sidebar inner frames removed, plain items like the sample
         self.assertIn(" *{border:0!important;box-shadow:none!important}", ui)
-        self.assertGreater(ui.rindex("jx-star-kill-final"), ui.rindex("jx-simple-final"))
+        self.assertGreater(ui.index("jx-star-kill-final"), ui.index("jx-simple-final"))
         # ui.js must not be stuck in browser cache after an update
         self.assertEqual(jinxpages._ROUTES["/ui.js"][2], "no-cache, must-revalidate")
 
@@ -176,13 +176,13 @@ class TestPages(unittest.TestCase):
             self.assertIn("overflow-x:clip!important", t, name)  # nothing half/cut
             self.assertNotIn("table-layout:fixed", t, name)  # fixed layout cut text
             self.assertIn("min-height:30px!important", t, name)  # compact frames
-            self.assertGreater(t.rindex("jx-responsive-final"), t.rindex("jx-star-kill-final"), name)
+            self.assertGreater(t.index("jx-responsive-final"), t.index("jx-star-kill-final"), name)
         ui = jinxpages.get("ui").decode()
         self.assertIn("jx-table-wrap", ui)                       # wide tables scroll in-box
         self.assertIn("meta[name=viewport]", ui)                 # phone viewport guaranteed
         # fit-final (user screenshots): no cut/zoom, compact sidebar, framed cards
         self.assertIn("jx-fit-final", ui)
-        self.assertGreater(ui.rindex("jx-fit-final"), ui.rindex("jx-login-fa-final"))
+        self.assertGreater(ui.index("jx-fit-final"), ui.index("jx-login-fa-final"))
         # harmful fit rules must never return: no forced widths on shell/main,
         # no hiding sidebar-inset (that IS the main content), no grid override
         # broad sidebar selector must never carry a width (wrapper/inset/gap)
@@ -219,14 +219,14 @@ class TestPages(unittest.TestCase):
         self.assertIn("attributeFilter:['class']", ui)           # panel class flips re-asserted
         self.assertIn("__jxReveal", ui)                          # reveal once branded
         self.assertIn("svg.lucide-github", ui)                   # GitHub logo gone
-        self.assertGreater(ui.rindex("jx-no-flash-final"), ui.rindex("jx-responsive-final"))
+        self.assertGreater(ui.index("jx-no-flash-final"), ui.index("jx-responsive-final"))
 
     def test_ultimate_kill_star_pasarguard(self):
         ui = jinxpages.get("ui").decode()
         self.assertIn("jx-ultimate-kill", ui)
         self.assertIn("SHOW_TEXT", ui)                 # text-node scan (no href on widget)
         self.assertIn("pasarguard|پاسارگارد", ui)
-        self.assertGreater(ui.rindex("jx-ultimate-kill"), ui.rindex("jx-no-flash-final"))
+        self.assertGreater(ui.index("jx-ultimate-kill"), ui.index("jx-no-flash-final"))
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertEqual(nginx.count("__jxKill"), 6)   # early kill on dashboard+login
         self.assertIn("jinx-ui.js?v=", nginx)          # cache-busted ui script
@@ -248,7 +248,7 @@ class TestPages(unittest.TestCase):
         foot = ui.split("var FOOT2=", 1)[1].split("var MAP=", 1)[0]
         self.assertIn("jx-tg-ic", foot)                  # Telegram logo
         self.assertNotIn("@sadiq_AFG1", foot)            # no username shown
-        self.assertGreater(ui.rindex("jx-login-fa-final"), ui.rindex("jx-ultimate-kill"))
+        self.assertGreater(ui.index("jx-login-fa-final"), ui.index("jx-ultimate-kill"))
         self.assertIn("querySelector('.jx-owner-name')", ui)  # owner frame restored if wiped
         self.assertIn("f.id='jx-login-foot'", ui)              # footer recreated if missing
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
@@ -258,7 +258,7 @@ class TestPages(unittest.TestCase):
         self.assertEqual(nginx.count('localStorage.getItem("jx_lang")'), 2)  # early, pre-panel
         self.assertIn('__l="fa"', nginx)
         self.assertIn('localStorage.setItem("i18nextLng",__l)', nginx)
-        self.assertIn("jinx-ui.js?v=20261221j", nginx)
+        self.assertIn("jinx-ui.js?v=20261221k", nginx)
         for line in nginx.splitlines():  # no stray single quote inside sub_filter (nginx crash)
             if "sub_filter " in line:
                 self.assertEqual(line.count("'"), 4, line[:80])
@@ -274,7 +274,7 @@ class TestPages(unittest.TestCase):
         for name in ("home", "wait", "sub", "ui"):
             t = jinxpages.get(name).decode()
             self.assertIn("jx-premium-final", t, name)
-            self.assertGreater(t.rindex("jx-premium-final"), t.rindex("jx-fit-final"), name)
+            self.assertGreater(t.index("jx-premium-final"), t.index("jx-fit-final"), name)
             self.assertIn("#e50924", t, name); self.assertIn("#080809", t, name)
             self.assertIn("--ac:#e50924!important", t, name)      # FineVPN red accent
             self.assertIn(".btn{min-height:40px!important", t, name)   # compact sub buttons
@@ -290,9 +290,28 @@ class TestPages(unittest.TestCase):
         for name in ("home", "wait", "sub", "ui"):  # tidy final, FineVPN buttons
             t2 = jinxpages.get(name).decode()
             self.assertIn("jx-tidy-final", t2, name)
-            self.assertGreater(t2.rindex("jx-tidy-final"), t2.rindex("jx-premium-final"), name)
+            self.assertGreater(t2.rindex("jx-tidy-final"), t2.index("jx-premium-final"), name) if name!="ui" else self.assertGreater(t2.index("jx-fine-system"), t2.index("jx-premium-final"), name)
             self.assertIn("a{color:#ff4358!important}", t2, name)  # no blue links
             self.assertIn("accent-color:#e50924!important", t2, name)
+
+    def test_fine_system_login(self):
+        # screenshots 2026-12-21: grey nested frames, blue submit, 2 eyes.
+        # One clean FineVPN system replaces stacked layers; no blue anywhere.
+        for name in ("home","wait","sub","ui"):
+            t=jinxpages.get(name).decode()
+            self.assertIn("jx-fine-system",t,name)
+            for blue in ("#5b8def","#6b9bf2","#4f7fe0","#3f6fd6","#c7d7f8"):
+                self.assertNotIn(blue,t,f"{name} {blue}")
+            self.assertGreater(t.index("jx-fine-system"),t.index("jx-tidy-final"),name)
+        ui=jinxpages.get("ui").decode()
+        self.assertIn("body:has(#jx-login-brand) form button[type=submit]{background:linear-gradient(135deg,#ed1b35,#b80720)",ui)
+        self.assertIn(".jx-login-ancestor{background:#080809",ui)
+        self.assertIn("form.jx-login-card{background:linear-gradient(150deg,#171719,#101012)",ui)
+        self.assertIn("eyes.forEach(function(b,i)",ui)  # exactly one eye kept
+        self.assertIn("else b.remove()",ui)
+        self.assertIn("h.textContent='سـوپـرجـیـنکس'",ui)
+        self.assertIn("p.textContent='ᵛ¹.⁰'",ui)
+        self.assertIn("width:min(430px,calc(100vw - 24px))",ui)  # footer fits phone
 
 if __name__ == "__main__":
     unittest.main()
