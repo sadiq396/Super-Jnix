@@ -86,6 +86,19 @@ class TestPages(unittest.TestCase):
         self.assertIn("jx-login-fix", ui)
         self.assertIn('pw.parentNode.querySelector("button")', ui)  # one eye only
 
+    def test_status_only_colors(self):
+        for name in ("home", "wait", "sub", "ui"):
+            txt = jinxpages.get(name).decode()
+            self.assertIn("jx-status-only", txt, name)
+            self.assertIn("button[role=switch][aria-checked=true]", txt, name)   # online green
+            self.assertIn("background:#16a34a", txt, name)
+            self.assertIn("button[role=switch][aria-checked=false]", txt, name)  # offline red
+            self.assertIn("background:#b91c1c", txt, name)
+            self.assertIn("button:not([role=switch])", txt, name)                # other buttons B/W
+        ui = jinxpages.get("ui").decode()
+        self.assertIn("jx-status-on", ui); self.assertIn("jx-status-off", ui)
+        self.assertIn("آنلاین", ui); self.assertIn("آفلاین", ui)
+
     def test_ten_configs(self):
         src = open(os.path.join(ROOT, "bootstrap.py"), encoding="utf-8").read()
         self.assertIn("/nova/", src); self.assertIn("/titan/", src)

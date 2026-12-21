@@ -1386,6 +1386,55 @@ def _patch(name, raw):
     if name == "ui":
         txt += (";(function(){try{var s=document.createElement('style');s.id='jx-no-red-final';"
                 "s.textContent=" + repr(_sample_css + "html:not(.jx-light) *{--jx-red:#f4f4f5!important}html:not(.jx-light) input:focus,html:not(.jx-light) button:focus-visible{border-color:#71717a!important;box-shadow:0 0 0 3px rgba(255,255,255,.12)!important;outline:none!important}") + ";document.head.appendChild(s)}catch(e){}})();")
+
+    # --- status-only colours: online green, offline red; every other button B/W ---
+    _status_css = (
+      # all buttons/links black-white, even destructive/success coloured ones
+      "html:not(.jx-light) button:not([role=switch]),html:not(.jx-light) a[role=button],html:not(.jx-light) [role=menuitem],html:not(.jx-light) [role=option]{background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.02)),#19191c!important;color:#f4f4f5!important;border-color:#333338!important}"
+      "html:not(.jx-light) button:not([role=switch]):hover,html:not(.jx-light) a[role=button]:hover{background:#212124!important;border-color:#45454c!important;color:#fff!important}"
+      "html:not(.jx-light) button[type=submit],html:not(.jx-light) .bg-primary,html:not(.jx-light) button[class*=primary]{background:linear-gradient(180deg,#f4f4f5,#d4d4d8)!important;color:#09090b!important;border-color:#fff!important}"
+      "html.jx-light button:not([role=switch]),html.jx-light a[role=button]{background:#fff!important;color:#09090b!important;border-color:#d4d4d8!important}"
+      "button:not([role=switch]) svg,a[role=button] svg{color:inherit!important}"
+      "html:not(.jx-light) aside button:not([role=switch]),html:not(.jx-light) aside a,html:not(.jx-light) nav button:not([role=switch]),html:not(.jx-light) nav a{background:transparent!important;border-color:transparent!important;color:#e4e4e7!important}"
+      "html:not(.jx-light) aside button:not([role=switch]):hover,html:not(.jx-light) aside a:hover{background:#1e1e21!important;border-color:#2e2e33!important;color:#fff!important}"
+      # config/user on-off switch: online green, offline red
+      "button[role=switch][aria-checked=true],[role=switch][data-state=checked]{background:#16a34a!important;border-color:#22c55e!important;color:#fff!important}"
+      "button[role=switch][aria-checked=false],[role=switch][data-state=unchecked]{background:#b91c1c!important;border-color:#ef4444!important;color:#fff!important}"
+      "button[role=switch] span,[role=switch] span{background:#fff!important}"
+      # status badges/dots tagged by text (panel) or native colour classes (non-button)
+      ".jx-status-on{color:#4ade80!important;border-color:rgba(34,197,94,.55)!important;background:rgba(22,163,74,.16)!important}"
+      ".jx-status-off{color:#f87171!important;border-color:rgba(239,68,68,.55)!important;background:rgba(185,28,28,.16)!important}"
+      ".jx-status-on svg,.jx-status-off svg{color:inherit!important}"
+      ":not(button):not(a)[class*=bg-green],:not(button):not(a)[class*=bg-emerald]{background-color:#22c55e!important}"
+      ":not(button):not(a)[class*=text-green],:not(button):not(a)[class*=text-emerald]{color:#4ade80!important}"
+      ":not(button):not(a)[class*=bg-red],:not(button):not(a)[class*=bg-rose]{background-color:#ef4444!important}"
+      ":not(button):not(a)[class*=text-red],:not(button):not(a)[class*=text-rose]{color:#f87171!important}"
+    )
+    if name == "ui":
+        _status_js = (
+          ";(function(){try{var s=document.createElement('style');s.id='jx-status-only';"
+          "s.textContent=" + repr(_status_css) + ";document.head.appendChild(s);"
+          "var ON=['آنلاین','فعال','online','active','enabled','روشن'];"
+          "var OFF=['آفلاین','غیرفعال','غیر فعال','offline','disabled','inactive','expired','limited','منقضی','محدود','خاموش'];"
+          "function tag(){var els=document.querySelectorAll('span,div,p,td,li');"
+          "for(var i=0;i<els.length;i++){var e=els[i];if(e.children.length>2)continue;"
+          "var t=(e.textContent||'').trim().toLowerCase();if(!t||t.length>24)continue;"
+          "var on=ON.indexOf(t)>=0,off=OFF.indexOf(t)>=0;if(!on&&!off)continue;"
+          "var r=e.getBoundingClientRect();if(r.width>220||r.height>60)continue;"
+          "e.classList.toggle('jx-status-on',on);e.classList.toggle('jx-status-off',off);}"
+          "var dots=document.querySelectorAll('[title],[aria-label]');"
+          "for(var j=0;j<dots.length;j++){var d=dots[j];"
+          "var v=((d.getAttribute('title')||'')+' '+(d.getAttribute('aria-label')||'')).toLowerCase();"
+          "if(v.indexOf('online')>=0||v.indexOf('آنلاین')>=0)d.classList.add('jx-status-on');"
+          "else if(v.indexOf('offline')>=0||v.indexOf('آفلاین')>=0)d.classList.add('jx-status-off');}}"
+          "var pending=false;function queue(){if(pending)return;pending=true;"
+          "setTimeout(function(){pending=false;tag()},120)}"
+          "tag();new MutationObserver(queue).observe(document.body,{childList:true,subtree:true,characterData:true});"
+          "}catch(e){}})();"
+        )
+        txt += _status_js
+    elif "</head>" in txt:
+        txt = txt.replace("</head>", "<style id='jx-status-only'>" + _status_css + "</style></head>", 1)
     return txt.encode("utf-8")
 
 _CACHE = {}
