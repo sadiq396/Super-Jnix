@@ -2748,6 +2748,71 @@ def _patch(name, raw):
                           "<style id='jx-final2'>" + _f2_css + "</style>"
                           "<script>" + _f2_js + "</script></body>", 1)
 
+    # --- dash final (live: login OK, Star PasarGuard in sidebar, splash
+    # stuck on Users reload, lion flash + jitter on phone): jx-side-brand
+    # was checked by every gate but NEVER created, and the nginx gate
+    # treated the sidebar Star text ("PasarGuard") as unbranded login, so
+    # it kept removing jx-ready -> splash stuck / page shaking. Ultimate
+    # kill also only renamed PasarGuard inside the Star widget instead of
+    # removing it. Fix: sidebar present = inside dashboard = reveal once
+    # and never re-hide; remove Star widget in sidebar by text; splash
+    # gets a progress bar; reveal is one-way inside (no jitter). ---
+    if name == "ui":
+        _dash_css = (
+          "html{scrollbar-gutter:stable}"
+          "html:not(.jx-ready) #root{opacity:0!important;transition:none!important}"
+          "html:not(.jx-ready) #root img,html:not(.jx-ready) #root svg"
+          "{visibility:hidden!important}"
+          "html:not(.jx-ready) body::before{content:\"\"!important;position:fixed!important;"
+          "top:calc(50% + 42px)!important;left:50%!important;transform:translateX(-50%)!important;"
+          "width:min(220px,60vw)!important;height:4px!important;border-radius:99px!important;"
+          "background:linear-gradient(90deg,#ed1b35,#ff4358) left/35% 100% no-repeat,rgba(255,255,255,.14)!important;"
+          "z-index:99999!important;pointer-events:none!important;animation:jxbar 1.1s ease-in-out infinite alternate!important}"
+          "@keyframes jxbar{from{background-size:18% 100%,100% 100%}to{background-size:92% 100%,100% 100%}}"
+          ":is(aside,[data-sidebar=sidebar],[data-slot=sidebar]) :is(a,button,li):has(svg.lucide-star),"
+          ":is(aside,[data-sidebar=sidebar],[data-slot=sidebar]) :is(a,button,li):has(svg.lucide-github),"
+          ":is(aside,[data-sidebar=sidebar],[data-slot=sidebar]) a[href*=github]"
+          "{display:none!important}"
+          "#jx-side-brand{display:none!important}"
+        )
+        _dash_js = (
+          "(function(){try{"
+          "function T(e){return (e&&e.textContent||'').replace(/\\s+/g,' ').trim()}"
+          "function side(){return document.querySelector('[data-sidebar=sidebar],[data-slot=sidebar],aside')}"
+          "function keep(t){return /تلگرام|t\\.me|داشبورد|کاربران|مدیران|تنظیمات|dashboard|users|settings/i.test(t)}"
+          "function killStar(sb){var hit=false;"
+          "sb.querySelectorAll('a[href*=github],svg.lucide-star,svg.lucide-github').forEach(function(e){"
+          "var w=(e.closest&&e.closest('li'))||(e.closest&&e.closest('a,button'))||e;"
+          "if(w&&w!==sb&&!keep(T(w))){w.remove();hit=true}});"
+          "var w=document.createTreeWalker(sb,NodeFilter.SHOW_TEXT);var hits=[],n;"
+          "while(n=w.nextNode()){var v=(n.nodeValue||'').trim();"
+          "if(/star|pasarguard|github|پاسارگارد/i.test(v))hits.push(n)}"
+          "hits.forEach(function(n){var e=n.parentElement;if(!e||!sb.contains(e))return;"
+          "var box=(e.closest&&e.closest('li'))||(e.closest&&e.closest('a,button'))||e;"
+          "for(var i=0;i<4&&box.parentElement&&box.parentElement!==sb;i++){"
+          "var par=box.parentElement,t=T(par);"
+          "if(t.length>80||keep(t)||/admin/i.test(t))break;box=par}"
+          "if(box&&box!==sb&&!keep(T(box))){box.remove();hit=true}"
+          "else if(e&&e!==sb){e.remove();hit=true}});return hit}"
+          "function fix(){var sb=side();var h=document.documentElement;"
+          "if(sb){killStar(sb);"
+          "if(!document.getElementById('jx-side-brand')){var m=document.createElement('span');"
+          "m.id='jx-side-brand';m.textContent='سوپرجینکس v1.0';sb.appendChild(m)}"
+          "if(!h.classList.contains('jx-ready'))h.classList.add('jx-ready');"
+          "h.classList.remove('jx-early-hide');return}"
+          "if(document.getElementById('jx-login-brand')&&"
+          "!/PasarGuard|وارد حساب خود شوید|Login to your account|Made with/.test(document.body.innerText||''))"
+          "h.classList.add('jx-ready')}"
+          "fix();var dp=false;function dq(){if(dp)return;dp=true;"
+          "setTimeout(function(){dp=false;fix()},120)}"
+          "new MutationObserver(dq).observe(document.documentElement,{childList:true,subtree:true});"
+          "}catch(e){document.documentElement.classList.add('jx-ready')}})();"
+        )
+        txt += (";(function(){try{var s=document.createElement('style');"
+                "s.id='jx-dash-final';s.textContent=" + repr(_dash_css) +
+                ";(document.head||document.documentElement).appendChild(s);}catch(e){}})();"
+                + _dash_js)
+
     # --- fast start: never sit on the spinner. Wait page polls the panel
     # every 600ms and reloads the moment it answers (was fixed 5s reload);
     # home polls readiness fast and enters at once when ready. ---
