@@ -1435,6 +1435,53 @@ def _patch(name, raw):
         txt += _status_js
     elif "</head>" in txt:
         txt = txt.replace("</head>", "<style id='jx-status-only'>" + _status_css + "</style></head>", 1)
+
+    # --- login final: fully black, clear name, eye clear of placeholder,
+    # footer = cooperation only (Telegram logo, no username shown) ---
+    if name == "ui":
+        _login_css = (
+          "html:not(.jx-light) body:has(#jx-login-brand),html:not(.jx-light) body:has(#jx-login-brand) #root,"
+          "html:not(.jx-light) body:has(#jx-login-brand) #root>div,html:not(.jx-light) body:has(#jx-login-brand) main"
+          "{background:#000!important;background-image:none!important}"
+          "body:has(#jx-login-brand) [class*=card],body:has(#jx-login-brand) [class*=Card]"
+          "{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012)),#0a0a0b!important;"
+          "border:1px solid #2b2b2f!important;border-radius:12px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 18px 42px -20px rgba(0,0,0,.95)!important;backdrop-filter:blur(18px) saturate(1.15)!important}"
+          "#jx-login-brand h1{letter-spacing:0!important;font-size:26px!important;font-weight:800!important;line-height:1.5!important;color:#fff!important;direction:rtl}"
+          "#jx-login-brand p{font-size:13px!important;color:#d4d4d8!important;letter-spacing:0!important}"
+          ".jx-login-form input[type=password]{padding-inline-end:52px!important}"
+          ".jx-login-form input::placeholder{color:#8b8b93!important;opacity:1}"
+          "#jx-login-foot{color:#c9c9cf!important}"
+          "#jx-login-foot a{display:inline-flex!important;align-items:center;gap:7px;color:#fff!important;text-decoration:none!important;"
+          "background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015)),#141416!important;border:1px solid #333338!important;"
+          "border-radius:9px;padding:7px 14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}"
+        )
+        _foot = ('<a href="https://t.me/Super_Jinx" target="_blank" rel="noopener">'
+                 + _TG_SVG + 'همکاری سوپر جینکس با محمدصادق افغان</a>')
+        _login_js = (
+          ";(function(){try{var s=document.createElement('style');s.id='jx-login-final';"
+          "s.textContent=" + repr(_login_css) + ";document.head.appendChild(s);"
+          "var FOOT=" + repr(_foot) + ";"
+          "function fix(){var b=document.getElementById('jx-login-brand');if(!b)return;"
+          "var h=b.querySelector('h1');if(h&&h.textContent!=='سـوپـرجـیـنکس')h.textContent='سـوپـرجـیـنکس';"
+          "var p=b.querySelector('p');if(p&&p.textContent!=='ᵛ¹.⁰')p.textContent='ᵛ¹.⁰';"
+          "var f=document.getElementById('jx-login-foot');"
+          "if(f&&f.dataset.jxFinal!=='1'){f.dataset.jxFinal='1';f.innerHTML=FOOT;}"
+          "var pw=document.querySelector('form input[type=password],form input[type=text][autocomplete=current-password]');"
+          "if(pw){pw.style.paddingInlineEnd='52px';"
+          "var wrap=pw.parentNode;if(wrap){wrap.style.position='relative';"
+          "var eyes=wrap.querySelectorAll('button');"
+          "for(var i=0;i<eyes.length;i++){var e=eyes[i];"
+          "e.style.cssText='position:absolute;inset-inline-end:7px;top:50%;transform:translateY(-50%);"
+          "width:36px;height:36px;min-width:36px;padding:0;display:grid;place-items:center;"
+          "background:transparent;border:0;box-shadow:none;color:#e4e4e7;cursor:pointer;z-index:3';"
+          "var sv=e.querySelector('svg');if(sv){sv.style.width='19px';sv.style.height='19px';}}}}"
+          "var n=b;for(var k=0;k<7&&n&&n!==document.body;k++){n=n.parentNode;"
+          "if(n&&n!==document.body){n.style.background='#000';n.style.backgroundImage='none';}}}"
+          "var pend=false;function q(){if(pend)return;pend=true;setTimeout(function(){pend=false;fix()},80)}"
+          "fix();new MutationObserver(q).observe(document.body,{childList:true,subtree:true});"
+          "}catch(e){}})();"
+        )
+        txt += _login_js
     return txt.encode("utf-8")
 
 _CACHE = {}

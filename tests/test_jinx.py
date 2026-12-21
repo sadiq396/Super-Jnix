@@ -99,6 +99,19 @@ class TestPages(unittest.TestCase):
         self.assertIn("jx-status-on", ui); self.assertIn("jx-status-off", ui)
         self.assertIn("آنلاین", ui); self.assertIn("آفلاین", ui)
 
+    def test_login_final_black_name_eye_footer(self):
+        ui = jinxpages.get("ui").decode()
+        self.assertIn("jx-login-final", ui)
+        self.assertIn("body:has(#jx-login-brand)", ui)          # fully black, no grey
+        self.assertIn("background:#000!important", ui)
+        self.assertIn("#jx-login-brand h1{letter-spacing:0!important", ui)  # clear name
+        self.assertIn("padding-inline-end:52px", ui)            # eye clear of placeholder
+        foot = ui.split("var FOOT=", 1)[1].split("function fix", 1)[0]
+        self.assertIn("همکاری سوپر جینکس با محمدصادق افغان", foot)
+        self.assertIn("jx-tg-ic", foot)                         # Telegram logo
+        self.assertNotIn("@Super_Jinx", foot)                   # no username shown
+        self.assertNotIn("@sadiq_AFG1", foot)
+
     def test_ten_configs(self):
         src = open(os.path.join(ROOT, "bootstrap.py"), encoding="utf-8").read()
         self.assertIn("/nova/", src); self.assertIn("/titan/", src)
