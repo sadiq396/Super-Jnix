@@ -25,8 +25,8 @@ services:
       # inside the container nginx always listens on 8080
       PORT: "8080"
     ports:
-      # host port (change in .env as JINX_PORT) -> container 8080
-      - "${JINX_PORT:-8080}:8080"
+      # host port 8080 -> container 8080 (fixed for Cloady compatibility)
+      - "8080:8080"
       # only needed when THIS service is an extra location (JINX_MODE=node):
       # the panel reaches the node core through this public TCP port.
       # Uncomment for location mode and open it in the firewall.
