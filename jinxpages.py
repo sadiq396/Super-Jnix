@@ -1940,6 +1940,88 @@ def _patch(name, raw):
           "}catch(e){}})();"
         )
 
+    # --- fit final: true mobile+laptop fit (user screenshots 2026-12-21:
+    # page zoomed/cut, black strip, huge sidebar gaps, table truncated,
+    # cards frameless). Appended LAST so it wins over every earlier layer.
+    _fit_css = (
+      "html,body,#root{width:100%!important;max-width:100vw!important;overflow-x:clip!important;margin:0!important}"
+      "body,#root{min-height:100dvh!important}"
+      "#root>*,body>*{min-width:0!important;max-width:100vw!important}"
+      ":is([data-slot=sidebar-wrapper],[class*=sidebar-wrapper]){display:flex!important;width:100%!important;max-width:100vw!important;min-width:0!important}"
+      "main,[role=main]{flex:1 1 auto!important;min-width:0!important;width:auto!important;max-width:100%!important;overflow-x:clip!important}"
+      ".container,[class*=container]{max-width:100%!important;padding-inline:10px!important;margin-inline:auto!important}"
+      # framed compact cards everywhere (not frameless black blocks)
+      "html:not(.jx-light) :is([data-slot=card],[class*=card]){background:#141416!important;"
+      "border:1px solid #2c2c30!important;border-radius:10px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)!important;"
+      "min-width:0!important;max-width:100%!important;overflow:hidden!important}"
+      ":is([data-slot=card-header],[data-slot=card-content],[data-slot=card-footer]){padding:10px 12px!important;min-width:0!important}"
+      # sidebar: compact tidy, no huge gaps, footer pinned bottom
+      + _side + " :is([data-slot=sidebar-inner],[data-sidebar=sidebar],[data-slot=sidebar-content],[data-sidebar=content])"
+      "{display:flex!important;flex-direction:column!important;justify-content:flex-start!important;gap:2px!important;min-height:0!important}"
+      + _side + " :is([data-slot=sidebar-content],[data-sidebar=content]){flex:0 1 auto!important;overflow-y:auto!important}"
+      + _side + " :is([data-slot=sidebar-group],[data-sidebar=group]){display:flex!important;flex-direction:column!important;gap:2px!important;padding:4px 6px!important;margin:0!important}"
+      + _side + " :is([data-slot=sidebar-menu],[data-sidebar=menu],ul,ol){display:flex!important;flex-direction:column!important;gap:2px!important;padding:0 4px!important;margin:0!important}"
+      + _side + " :is(a,button,[role=menuitem]):not([role=switch]){min-height:36px!important;height:36px!important;"
+      "padding:6px 10px!important;font-size:13px!important;display:flex!important;align-items:center!important;gap:8px!important;width:100%!important}"
+      + _side + " :is([data-slot=sidebar-footer],[data-sidebar=footer]){margin-top:auto!important;padding:8px!important;gap:4px!important}"
+      # header fits one line
+      "header{width:100%!important;max-width:100vw!important;min-height:48px!important;height:auto!important;"
+      "padding:6px 10px!important;display:flex!important;align-items:center!important;gap:8px!important;overflow:hidden!important}"
+      "header img{width:34px!important;height:34px!important;flex:none!important}"
+      "header :is(h1,h2,span,p){white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important}"
+      # grids reflow instead of forcing desktop columns off-screen
+      "main .grid,[role=main] .grid{display:grid!important;gap:8px!important;min-width:0!important;max-width:100%!important}"
+      "@media(min-width:1024px){main,[role=main]{padding:16px 20px!important}"
+      "main .grid,[role=main] .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))!important}"
+      + _side + "{width:260px!important;max-width:260px!important}"
+      "table{width:100%!important;table-layout:auto!important}}"
+      "@media(max-width:1023px){"
+      "main .grid,[role=main] .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))!important}}"
+      "@media(max-width:768px){"
+      # kill the reserved sidebar strip that shifted/cut the page on phones
+      ":is([data-slot=sidebar-gap],[data-slot=sidebar-inset]){display:none!important;width:0!important;min-width:0!important}"
+      "main,[role=main]{width:100vw!important;max-width:100vw!important;margin:0!important;padding:8px!important}"
+      + _side + "{width:min(82vw,300px)!important;max-width:82vw!important;height:100dvh!important;overflow-y:auto!important}"
+      "main .grid,[role=main] .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}"
+      "main :is(section,article,form){max-width:100%!important;min-width:0!important}"
+      "h1{font-size:19px!important;line-height:1.3!important}h2{font-size:16px!important}h3{font-size:14px!important}"
+      # table scrolls inside its own framed box, never truncated by screen
+      ".jx-table-wrap{display:block!important;width:100%!important;max-width:100%!important;overflow-x:auto!important;"
+      "overflow-y:hidden!important;-webkit-overflow-scrolling:touch!important;border:1px solid #2c2c30!important;"
+      "border-radius:10px!important;background:#101012!important}"
+      ".jx-table-wrap table{width:max-content!important;min-width:100%!important;table-layout:auto!important;border-collapse:separate!important;border-spacing:0!important}"
+      ".jx-table-wrap table :is(th,td){white-space:nowrap!important;padding:7px 9px!important;font-size:12px!important;max-width:220px!important;overflow:hidden!important;text-overflow:ellipsis!important}"
+      # toolbars/search wrap and fit
+      ":is([class*=toolbar],[role=toolbar]){display:flex!important;flex-wrap:wrap!important;gap:6px!important;max-width:100%!important}"
+      "input[type=search],input[placeholder*=جستجو]{flex:1 1 130px!important;min-width:0!important;width:auto!important}"
+      "button,[role=button]{min-height:32px!important;padding:5px 9px!important;font-size:12px!important}"
+      "[role=dialog],[class*=dialog],[class*=sheet],[class*=popover]{max-width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px)!important;overflow:auto!important}"
+      "}"
+      "@media(max-width:420px){main,[role=main]{padding:6px!important}"
+      "main .grid,[role=main] .grid{gap:6px!important}"
+      ":is([data-slot=card-header],[data-slot=card-content],[data-slot=card-footer]){padding:8px 9px!important}}"
+    )
+    if name == "ui":
+        txt += (
+          ";(function(){try{var s=document.createElement('style');s.id='jx-fit-final';"
+          "s.textContent=" + repr(_fit_css) + ";(document.head||document.documentElement).appendChild(s);"
+          # force a correct phone viewport even if the shell ships a wrong one
+          "var m=document.querySelector('meta[name=viewport]');"
+          "if(!m){m=document.createElement('meta');m.name='viewport';"
+          "(document.head||document.documentElement).appendChild(m);}"
+          "m.content='width=device-width,initial-scale=1,viewport-fit=cover';"
+          "function wrap(){document.querySelectorAll('table').forEach(function(t){"
+          "var p=t.parentElement;if(!p||p.classList.contains('jx-table-wrap'))return;"
+          "var w=document.createElement('div');w.className='jx-table-wrap';"
+          "p.insertBefore(w,t);w.appendChild(t);});}"
+          "var pend=false;function q(){if(pend)return;pend=true;"
+          "setTimeout(function(){pend=false;wrap()},80)}"
+          "wrap();new MutationObserver(q).observe(document.documentElement,{childList:true,subtree:true});"
+          "}catch(e){}})();"
+        )
+    elif "</head>" in txt:
+        txt = txt.replace("</head>", "<style id='jx-fit-final'>" + _fit_css + "</style></head>", 1)
+
     return txt.encode("utf-8")
 
 _CACHE = {}

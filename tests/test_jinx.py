@@ -181,6 +181,17 @@ class TestPages(unittest.TestCase):
         ui = jinxpages.get("ui").decode()
         self.assertIn("jx-table-wrap", ui)                       # wide tables scroll in-box
         self.assertIn("meta[name=viewport]", ui)                 # phone viewport guaranteed
+        # fit-final (user screenshots): no cut/zoom, compact sidebar, framed cards
+        self.assertIn("jx-fit-final", ui)
+        self.assertGreater(ui.rindex("jx-fit-final"), ui.rindex("jx-login-fa-final"))
+        self.assertIn("width:100vw!important;max-width:100vw!important;margin:0!important", ui)
+        self.assertIn("[data-slot=sidebar-gap]", ui)             # reserved strip killed on phone
+        self.assertIn("justify-content:flex-start!important", ui)  # no huge sidebar gaps
+        self.assertIn("height:36px!important", ui)               # compact sidebar items
+        self.assertIn("border:1px solid #2c2c30!important", ui)  # framed cards/table box
+        self.assertIn("width:max-content!important;min-width:100%!important", ui)  # table scrolls in frame
+        self.assertIn("repeat(2,minmax(0,1fr))", ui)             # phone stat grid fits
+        self.assertIn("m.content='width=device-width,initial-scale=1,viewport-fit=cover'", ui)
 
     def test_no_flash_branding_mode_github(self):
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
@@ -241,7 +252,7 @@ class TestPages(unittest.TestCase):
         self.assertEqual(nginx.count('localStorage.getItem("jx_lang")'), 2)  # early, pre-panel
         self.assertIn('__l="fa"', nginx)
         self.assertIn('localStorage.setItem("i18nextLng",__l)', nginx)
-        self.assertIn("jinx-ui.js?v=20261221e", nginx)
+        self.assertIn("jinx-ui.js?v=20261221f", nginx)
         for line in nginx.splitlines():  # no stray single quote inside sub_filter (nginx crash)
             if "sub_filter " in line:
                 self.assertEqual(line.count("'"), 4, line[:80])
