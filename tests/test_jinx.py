@@ -257,7 +257,7 @@ class TestPages(unittest.TestCase):
         self.assertEqual(nginx.count('localStorage.getItem("jx_lang")'), 2)  # early, pre-panel
         self.assertIn('__l="fa"', nginx)
         self.assertIn('localStorage.setItem("i18nextLng",__l)', nginx)
-        self.assertIn("jinx-ui.js?v=20261221r", nginx)
+        self.assertIn("jinx-ui.js?v=20261221s", nginx)
         for line in nginx.splitlines():  # no stray single quote inside sub_filter (nginx crash)
             if "sub_filter " in line:
                 self.assertEqual(line.count("'"), 4, line[:80])
@@ -466,7 +466,7 @@ class TestPersistAndPreview(unittest.TestCase):
         self.assertIn("jx-early-hide", ui)  # no original flash on lang reload
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertIn('form button[type="submit"]{background:linear-gradient(135deg,#ed1b35', nginx)
-        self.assertIn("jinx-ui.js?v=20261221r", nginx)
+        self.assertIn("jinx-ui.js?v=20261221s", nginx)
 
     def test_link_preview_own_name_logo(self):
         for name in ("home", "wait", "sub"):
@@ -507,4 +507,18 @@ class TestLiveFix(unittest.TestCase):
         self.assertNotIn("n>90", ui)
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertNotIn("n>90", nginx)
-        self.assertIn("jinx-ui.js?v=20261221r", nginx)
+        self.assertIn("jinx-ui.js?v=20261221s", nginx)
+
+
+class TestDeepFinal(unittest.TestCase):
+    def test_live_50c1d74_deep(self):
+        ui = jinxpages.get("ui").decode()
+        self.assertIn("jx-deep-final", ui)
+        self.assertIn("jx-eye-own", ui)  # own eye outside React tree
+        self.assertIn("html:not(.jx-ready) body{opacity:0!important}", ui)
+        self.assertIn(":has(>*>*>input[type=password])>button", ui)
+        nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
+        # early head: hide until ready + native eye + dots, before paint
+        self.assertIn("html:not(.jx-ready) body{opacity:0!important}", nginx)
+        self.assertIn(":has(>*>input[autocomplete=current-password])>button", nginx)
+        self.assertIn("jinx-ui.js?v=20261221s", nginx)

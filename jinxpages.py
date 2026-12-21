@@ -2558,6 +2558,100 @@ def _patch(name, raw):
                           "<style id='jx-livefix-final'>" + _live_css + "</style>"
                           "<script>" + _live_js + "</script></body>", 1)
 
+
+    # --- deep final (live 50c1d74): second centre eye while typing,
+    # invisible dots, PasarGuard flash. Root cause: earlier layers
+    # ADOPTED/MOVED React's native eye button (appendChild into the
+    # wrapper); React re-renders on typing, finds its node moved and
+    # inserts a fresh native eye, which the width:100% form-button rule
+    # stretches to the centre. Fix: never touch native buttons in JS
+    # except hiding them; hide every button inside the password
+    # wrapper at any depth via CSS (also in nginx early head, before
+    # paint); our own eye lives on <body> (outside React tree),
+    # fixed-positioned over the field. Dots forced visible. Body
+    # stays hidden (jx-ready) until branding is in place. ---
+    _deep_css = (
+      "html:not(.jx-ready) body{opacity:0!important}"
+      "form :has(>input[type=password])>button,"
+      "form :has(>*>input[type=password])>button,"
+      "form :has(>*>*>input[type=password])>button,"
+      "form :has(>input[autocomplete=current-password])>button,"
+      "form :has(>*>input[autocomplete=current-password])>button,"
+      "form :has(>*>*>input[autocomplete=current-password])>button,"
+      "form button.jx-eye{display:none!important}"
+      "form input[type=password],form input[autocomplete=current-password]"
+      "{color:#f5f5f6!important;-webkit-text-fill-color:#f5f5f6!important;"
+      "caret-color:#f5f5f6!important}"
+      "html.jx-light form input[type=password],"
+      "html.jx-light form input[autocomplete=current-password]"
+      "{color:#141416!important;-webkit-text-fill-color:#141416!important;"
+      "caret-color:#141416!important}"
+      "form input:-webkit-autofill{-webkit-text-fill-color:#f5f5f6!important;"
+      "transition:background-color 99999s}"
+      "html.jx-light form input:-webkit-autofill{-webkit-text-fill-color:#141416!important}"
+      "#jx-eye-own{position:fixed;z-index:99999;width:26px;height:26px;"
+      "display:flex;align-items:center;justify-content:center;background:transparent;"
+      "border:0;padding:0;cursor:pointer;color:#a1a1aa}"
+      "#jx-eye-own svg{width:16px;height:16px;pointer-events:none}"
+    )
+    _deep_js = (
+      "(function(){try{var show=false;"
+      "function en(){try{return localStorage.getItem('jx_lang')==='en'}catch(e){return false}}"
+      "var EYE='<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\">"
+      "<path d=\"M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>';"
+      "var OFF='<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\">"
+      "<path d=\"M9.9 4.6A9.5 9.5 0 0 1 12 4c6.5 0 10 8 10 8a18 18 0 0 1-2.2 3.2M6.6 6.6C3.6 8.6 2 12 2 12s3.5 8 10 8a9.7 9.7 0 0 0 5.4-1.6\"/>"
+      "<path d=\"m2 2 20 20\"/><path d=\"M9.9 9.9a3 3 0 1 0 4.2 4.2\"/></svg>';"
+      "function pw(){return document.querySelector('form input[type=password],"
+      "form input[autocomplete=current-password]')}"
+      "function fix(){var p=pw();var own=document.getElementById('jx-eye-own');"
+      "if(!p){if(own)own.style.display='none';"
+      "if(document.getElementById('jx-side-brand'))document.documentElement.classList.add('jx-ready');return}"
+      "var form=p.closest('form');if(!form)return;"
+      # hide native eyes at any depth, never move/adopt them
+      "var n=p;for(var d=0;d<4&&n&&n!==form;d++){n=n.parentNode;if(!n)break;"
+      "n.querySelectorAll(':scope > button').forEach(function(b){"
+      "if(b.type!=='submit')b.style.setProperty('display','none','important')})}"
+      "form.querySelectorAll('button.jx-eye').forEach(function(b){"
+      "b.style.setProperty('display','none','important')});"
+      "var light=document.documentElement.classList.contains('jx-light');"
+      "var col=light?'#141416':'#f5f5f6';"
+      "p.style.setProperty('color',col,'important');"
+      "p.style.setProperty('-webkit-text-fill-color',col,'important');"
+      "p.style.setProperty('caret-color',col,'important');"
+      "if(show&&p.type==='password')p.type='text';"
+      "if(!show&&p.type==='text'&&p.getAttribute('autocomplete')==='current-password')p.type='password';"
+      "if(!own){own=document.createElement('button');own.id='jx-eye-own';own.type='button';"
+      "own.addEventListener('click',function(e){e.preventDefault();show=!show;"
+      "var q=pw();if(q){q.type=show?'text':'password';q.focus()}fix()});"
+      "document.body.appendChild(own)}"
+      "own.innerHTML=show?OFF:EYE;"
+      "own.setAttribute('aria-label',en()?(show?'Hide password':'Show password'):(show?'پنهان کردن رمز':'نمایش رمز'));"
+      "var r=p.getBoundingClientRect();"
+      "own.style.display=(r.width&&r.bottom>0&&r.top<innerHeight)?'flex':'none';"
+      "own.style.top=(r.top+r.height/2-13)+'px';"
+      "own.style.left=(en()?r.right-30:r.left+4)+'px';"
+      "if(document.getElementById('jx-login-brand'))"
+      "document.documentElement.classList.add('jx-ready');}"
+      "fix();new MutationObserver(function(){fix()}).observe(document.documentElement,"
+      "{childList:true,subtree:true});"
+      "document.addEventListener('input',fix,true);"
+      "addEventListener('scroll',fix,true);addEventListener('resize',fix);"
+      "setInterval(fix,400);"
+      # failsafe: never leave a blank page if branding cannot build
+      "setTimeout(function(){document.documentElement.classList.add('jx-ready')},6000);"
+      "}catch(e){document.documentElement.classList.add('jx-ready')}})();"
+    )
+    if name == "ui":
+        txt += (";(function(){try{var s=document.createElement('style');"
+                "s.id='jx-deep-final';s.textContent=" + repr(_deep_css) +
+                ";(document.head||document.documentElement).appendChild(s);}catch(e){}})();"
+                + _deep_js)
+    elif "</body>" in txt:
+        txt = txt.replace("</body>",
+                          "<style id='jx-deep-final'>" + _deep_css + "</style>"
+                          "<script>" + _deep_js + "</script></body>", 1)
+
     # --- fast start: never sit on the spinner. Wait page polls the panel
     # every 600ms and reloads the moment it answers (was fixed 5s reload);
     # home polls readiness fast and enters at once when ready. ---
