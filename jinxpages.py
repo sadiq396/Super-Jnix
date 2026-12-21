@@ -2001,23 +2001,26 @@ def _patch(name, raw):
     elif "</head>" in txt:
         txt = txt.replace("</head>", "<style id='jx-fit-final'>" + _fit_css + "</style></head>", 1)
 
-    # --- premium final: EVERY surface excellent like the FineVPN sample
-    # (compact framed cards/buttons, tidy spacing, fits phone+laptop).
-    # Accent is the sample-photo blue; red/green ONLY for status. ---
+    # --- premium final: EVERY surface like the FineVPN sample (user latest:
+    # appearance/buttons/colors everything like FineVPN: charcoal
+    # #080809/#101012, red #e50924/#ff4358, white, gold accents;
+    # compact framed, fits phone+laptop; online green/offline red). ---
     _premium_css = (
-      ":root{--ac:#5b8def!important;--acr:91,141,239!important;--ac2:#dbe7fd!important;"
-      "--ac3:#4f7fe0!important;--ac3r:79,127,224!important;--aci:#fff!important;--am:#5b8def!important}"
-      "::selection{background:rgba(91,141,239,.35)}"
+      ":root{--ac:#e50924!important;--acr:229,9,36!important;--ac2:#ff4358!important;"
+      "--ac3:#b8071b!important;--ac3r:184,7,27!important;--aci:#fff!important;--am:#e50924!important;"
+      "--bg:#080809!important;--panel:#101012!important;--gold:#f0c45b!important}"
+      "::selection{background:rgba(229,9,36,.4);color:#fff}"
+      "html:not(.jx-light) body{background:radial-gradient(ellipse 60% 40% at 50% 0%,rgba(229,9,36,.13),transparent 68%),linear-gradient(145deg,#080809,#101012 60%,#080809)!important;color:#f5f5f6!important}"
       "*{scrollbar-width:thin;scrollbar-color:#333338 transparent}"
       # main panel: dashboard/users tidy framed, compact type scale
       "html:not(.jx-light) main h1{font-size:21px!important;line-height:1.35!important}"
       "html:not(.jx-light) main h2{font-size:16px!important;line-height:1.4!important}"
       "html:not(.jx-light) main h3{font-size:14px!important}"
-      "html:not(.jx-light) :is([data-slot=card],[class*=card]){background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.008)),#141416!important;"
-      "border:1px solid #2c2c30!important;border-radius:10px!important;"
+      "html:not(.jx-light) :is([data-slot=card],[class*=card]){background:linear-gradient(150deg,#171719,#101012)!important;"
+      "border:1px solid rgba(229,9,36,.34)!important;border-radius:14px!important;"
       "box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 14px 34px -24px rgba(0,0,0,.9)!important}"
       "html:not(.jx-light) :is([role=dialog],[class*=dialog],[class*=popover],[class*=sheet],[role=menu])"
-      "{background:#161618!important;border:1px solid #333338!important;border-radius:10px!important;"
+      "{background:#101012!important;border:1px solid rgba(229,9,36,.34)!important;border-radius:14px!important;"
       "box-shadow:0 24px 60px -24px rgba(0,0,0,.95)!important}"
       "html:not(.jx-light) :is([role=menuitem],[role=option]){min-height:32px!important;padding:6px 10px!important;"
       "font-size:12.5px!important;border-radius:7px!important}"
@@ -2025,8 +2028,12 @@ def _patch(name, raw):
       "font-size:11px!important;border-radius:7px!important;border:1px solid #333338!important;background:#1a1a1c!important;color:#d6d6db!important}"
       "html:not(.jx-light) table tbody tr{transition:background .15s ease}"
       "html:not(.jx-light) input:focus,html:not(.jx-light) select:focus,html:not(.jx-light) textarea:focus,"
-      "html:not(.jx-light) button:focus-visible{border-color:#5b8def!important;"
-      "box-shadow:0 0 0 3px rgba(91,141,239,.22)!important;outline:none!important}"
+      "html:not(.jx-light) button:focus-visible{border-color:#e50924!important;"
+      "box-shadow:0 0 0 3px rgba(229,9,36,.18)!important;outline:none!important}"
+      "html:not(.jx-light) :is(button[type=submit],.bg-primary,button[class*=primary]){background:linear-gradient(135deg,#e50924,#b8071b)!important;color:#fff!important;border:1px solid #ff4358!important;box-shadow:0 10px 24px -14px rgba(229,9,36,.85)!important}"
+      "html:not(.jx-light) aside :is(a,button)[aria-current=page],html:not(.jx-light) aside :is(a,button)[data-active=true]{background:linear-gradient(135deg,rgba(229,9,36,.22),rgba(184,7,27,.12))!important;border:1px solid rgba(255,67,88,.55)!important;color:#fff!important}"
+      "html:not(.jx-light) aside :is(a,button):hover{border-color:rgba(255,67,88,.45)!important;color:#fff!important}"
+      "html:not(.jx-light) a{color:#ff4358}"
       # subscription/home/wait custom pages: compact premium, framed
       ".app{width:100%!important;max-width:560px!important;margin-inline:auto!important;"
       "padding-inline:12px!important;box-sizing:border-box!important}"
@@ -2037,8 +2044,8 @@ def _patch(name, raw):
       ".btn{min-height:40px!important;padding:8px 14px!important;border-radius:10px!important;"
       "font-size:13px!important;font-weight:700!important;gap:7px!important}"
       ".btn.big,.big{min-height:46px!important;font-size:14px!important;border-radius:11px!important}"
-      ".btn.pri,.pri{background:linear-gradient(180deg,#6b9bf2,#4f7fe0)!important;color:#fff!important;"
-      "border:1px solid #6b9bf2!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 10px 24px -14px rgba(79,127,224,.85)!important}"
+      ".btn.pri,.pri{background:linear-gradient(135deg,#e50924,#b8071b)!important;color:#fff!important;"
+      "border:1px solid #ff4358!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 10px 24px -14px rgba(229,9,36,.9)!important}"
       ".btn.tg,.tg{background:linear-gradient(180deg,#35a9e8,#2298d6)!important;border:1px solid #35a9e8!important;color:#fff!important}"
       ".dock{height:56px!important;border-radius:14px!important;padding:5px!important;gap:3px!important;"
       "max-width:min(430px,calc(100vw - 16px))!important;background:rgba(18,18,20,.92)!important;"
@@ -2046,10 +2053,10 @@ def _patch(name, raw):
       ".sec{padding:14px 0 6px!important}"
       ".bento{gap:8px!important}.cd2{gap:6px!important;margin-top:8px!important}"
       ".cfg{padding:10px!important;border-radius:10px!important;gap:8px!important;"
-      "background:#141416!important;border:1px solid #2c2c30!important}"
-      ":is(.glass,.tile2,.hero,.sheet){background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.008)),#141416!important;"
-      "border:1px solid #2c2c30!important;border-radius:10px!important;min-width:0!important}"
-      ".chip{height:24px!important;padding:2px 9px!important;border-radius:7px!important;font-size:11px!important}"
+      "background:linear-gradient(150deg,#171719,#101012)!important;border:1px solid rgba(229,9,36,.34)!important}"
+      ":is(.glass,.tile2,.hero,.sheet){background:linear-gradient(150deg,#171719,#101012)!important;"
+      "border:1px solid rgba(229,9,36,.34)!important;border-radius:14px!important;min-width:0!important}"
+      ".chip{color:#ffe5a0!important;border:1px solid rgba(240,196,91,.4)!important;height:24px!important;padding:2px 9px!important;border-radius:7px!important;font-size:11px!important}"
       ".seg{gap:3px!important}.seg button{min-height:32px!important;padding:6px 10px!important;"
       "font-size:12px!important;border-radius:8px!important}"
       ".apl{gap:6px!important;padding:10px 12px 12px!important}"

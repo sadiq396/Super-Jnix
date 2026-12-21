@@ -258,7 +258,7 @@ class TestPages(unittest.TestCase):
         self.assertEqual(nginx.count('localStorage.getItem("jx_lang")'), 2)  # early, pre-panel
         self.assertIn('__l="fa"', nginx)
         self.assertIn('localStorage.setItem("i18nextLng",__l)', nginx)
-        self.assertIn("jinx-ui.js?v=20261221h", nginx)
+        self.assertIn("jinx-ui.js?v=20261221i", nginx)
         for line in nginx.splitlines():  # no stray single quote inside sub_filter (nginx crash)
             if "sub_filter " in line:
                 self.assertEqual(line.count("'"), 4, line[:80])
@@ -275,7 +275,8 @@ class TestPages(unittest.TestCase):
             t = jinxpages.get(name).decode()
             self.assertIn("jx-premium-final", t, name)
             self.assertGreater(t.rindex("jx-premium-final"), t.rindex("jx-fit-final"), name)
-            self.assertIn("--ac:#5b8def!important", t, name)      # blue, not red accent
+            self.assertIn("#e50924", t, name); self.assertIn("#080809", t, name)
+            self.assertIn("--ac:#e50924!important", t, name)      # FineVPN red accent
             self.assertIn(".btn{min-height:40px!important", t, name)   # compact sub buttons
             self.assertIn(".dock{height:56px!important", t, name)      # compact dock
             self.assertIn(".cfg{padding:10px!important", t, name)      # framed config rows
