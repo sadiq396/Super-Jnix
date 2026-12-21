@@ -383,6 +383,22 @@ class SecurityHardeningTests(unittest.TestCase):
         self.assertIn("anti-tamper copy protection", LOGIN_HTML)
         self.assertIn("anti-tamper copy protection", DASHBOARD_HTML)
 
+class ChicBlackLiveUsersTests(unittest.TestCase):
+    def test_chic_black_persian_live_users_stronger_crypto(self):
+        import pathlib
+        main_src = pathlib.Path("main.py").read_text(encoding="utf-8")
+        self.assertIn("chic black premium compact", DASHBOARD_HTML)
+        self.assertIn("گروه بساز، حجم مشترک تعیین کن و ۱۰ پروفایل بساز</div>", DASHBOARD_HTML)
+        self.assertNotIn(">Create a group, set shared quota", DASHBOARD_HTML)
+        self.assertIn("مدیریت امن تونل", DASHBOARD_HTML)
+        self.assertIn('id="live-users"', DASHBOARD_HTML)
+        self.assertIn("وضعیت زنده کاربران", DASHBOARD_HTML)
+        for needle in ('"connected_users"', '"offline_users"', '"live_users"',
+                       "iterations = 600_000", "secrets.token_hex(32)",
+                       "secrets.token_urlsafe(48)", "hmac.new"):
+            self.assertIn(needle, main_src)
+
+
 if __name__ == "__main__":
     unittest.main()
 

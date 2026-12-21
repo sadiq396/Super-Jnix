@@ -500,8 +500,8 @@ SESSION_IDLE_TTL = int(os.environ.get("SESSION_IDLE_SECONDS", str(60 * 60 * 12))
 
 def hash_password(pw: str) -> str:
     """PBKDF2 password hash; legacy SHA-256 hashes remain verifiable for migration."""
-    iterations = 310_000
-    salt = secrets.token_hex(16)
+    iterations = 600_000
+    salt = secrets.token_hex(32)
     digest = hashlib.pbkdf2_hmac("sha256", pw.encode(), salt.encode(), iterations)
     return f"pbkdf2_sha256${iterations}${salt}${digest.hex()}"
 
@@ -555,10 +555,12 @@ async def record_login_failure(ip: str, username: str | None = None):
         LOGIN_FAILURES[_login_key(ip, username)].append(time.time())
 
 def _session_key(token: str | None) -> str:
-    return hashlib.sha256((token or "").encode()).hexdigest()
+    # HMAC keyed with the server secret: a leaked session table alone cannot be
+    # used to forge or look up live session tokens.
+    return hmac.new(str(CONFIG["secret"]).encode(), (token or "").encode(), hashlib.sha256).hexdigest()
 
 async def create_session(ip: str | None = None, ua: str | None = None) -> str:
-    token = secrets.token_urlsafe(32)
+    token = secrets.token_urlsafe(48)
     now = time.time()
     async with SESSIONS_LOCK:
         SESSIONS[_session_key(token)] = {
@@ -1679,7 +1681,14 @@ async def api_login(request: Request):
         await asyncio.sleep(0.8)
         log_activity("auth", f"تلاش ورود ناموفق از {ip}", "err")
         raise HTTPException(status_code=401, detail="نام کاربری یا رمز عبور اشتباه است")
-    if not AUTH["password_hash"].startswith("pbkdf2_sha256$"):
+    _stored = AUTH["password_hash"]
+    _weak = not _stored.startswith("pbkdf2_sha256$")
+    if not _weak:
+        try:
+            _weak = int(_stored.split("$", 3)[1]) < 600_000
+        except (ValueError, IndexError):
+            _weak = True
+    if _weak:
         AUTH["password_hash"] = hash_password(str(body.get("password", "")))
         await save_state()
     async with LOGIN_LOCK:
@@ -1757,8 +1766,28 @@ async def get_stats(_=Depends(require_auth)):
     for link in snap.values():
         proto = str(link.get("protocol") or DEFAULT_PROTOCOL)
         protocol_counts[proto] = protocol_counts.get(proto, 0) + 1
+    conn_by_uuid: dict[str, int] = {}
+    for conn in connections.values():
+        uid = str(conn.get("uuid") or "")
+        if uid:
+            conn_by_uuid[uid] = conn_by_uuid.get(uid, 0) + 1
+    live_users = sorted(
+        ({
+            "label": str(link.get("label") or link.get("display_name") or "سـوپـر جـینکـس"),
+            "online": conn_by_uuid.get(str(uid), 0) > 0,
+            "connections": conn_by_uuid.get(str(uid), 0),
+            "used_bytes": int(link.get("used_bytes", 0) or 0),
+            "upload_bytes": int(link.get("upload_bytes", 0) or 0),
+            "download_bytes": int(link.get("download_bytes", 0) or 0),
+        } for uid, link in snap.items()),
+        key=lambda u: (not u["online"], -u["used_bytes"]),
+    )[:10]
     return {
         "active_connections": len(connections),
+        "connected_users": len(conn_by_uuid),
+        "offline_users": max(0, sum(1 for l in snap.values() if is_link_allowed(l)) - len(conn_by_uuid)),
+        "used_bytes": used_bytes,
+        "live_users": live_users,
         "total_traffic_mb": round(used_bytes / (1024 ** 2), 2),
         "upload_bytes": upload_bytes,
         "download_bytes": download_bytes,
