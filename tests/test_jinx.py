@@ -480,3 +480,10 @@ class TestPersistAndPreview(unittest.TestCase):
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertIn("<head><title>سـوپـرجـیـنکس ᵛ¹.⁰</title>", nginx)
         self.assertIn('property="og:image" content="/jinx-logo.jpg"', nginx)
+
+
+class TestOneEye(unittest.TestCase):
+    def test_exactly_one_eye_when_typing(self):
+        ui = jinxpages.get("ui").decode()
+        self.assertIn("form button:not(.jx-eye):has(>svg:only-child){display:none!important}", ui)
+        self.assertIn("eyes.forEach(function(b,i){if(i===0)b.classList.add('jx-eye');else b.remove()})", ui)

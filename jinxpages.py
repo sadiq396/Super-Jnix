@@ -2342,7 +2342,9 @@ def _patch(name, raw):
     # gives light mode real surfaces. ---
     if name == "ui":
         _persist_css = (
-          # red primary + framed buttons even before/without brand node
+          # red primary + framed buttons even before/without brand node;
+          # native svg-only eye hidden, exactly one eye (ours) always
+          "form button:not(.jx-eye):has(>svg:only-child){display:none!important}"
           "form button[type=submit]{background:linear-gradient(135deg,#ed1b35,#b80720)!important;"
           "border:1px solid rgba(255,75,96,.5)!important;color:#fff!important}"
           # light mode actually switches (login + panel + sidebar)
@@ -2418,6 +2420,16 @@ def _patch(name, raw):
           "if(!pw||document.querySelector('[data-sidebar=sidebar]'))return;"
           "var form=pw.closest('form');if(!form)return;"
           "form.classList.add('jx-login-card');"
+          # exactly one eye always: native eye appears when typing
+          "var wrap=pw.parentNode,eyes=[];"
+          "form.querySelectorAll('button').forEach(function(b){"
+          "var a=((b.getAttribute('aria-label')||'')+' '+(b.getAttribute('title')||'')).toLowerCase();"
+          "if(b.classList.contains('jx-eye')||/show|hide|نمایش|پنهان/.test(a)||"
+          "(wrap&&b.parentNode===wrap&&b.type!=='submit')||"
+          "(b.querySelector('svg')&&!(b.textContent||'').trim()))eyes.push(b)});"
+          "eyes.sort(function(x,y){return (y.classList.contains('jx-eye')?1:0)-"
+          "(x.classList.contains('jx-eye')?1:0)});"
+          "eyes.forEach(function(b,i){if(i===0)b.classList.add('jx-eye');else b.remove()});"
           "if(!document.getElementById('jx-login-brand')){"
           "var b=document.createElement('div');b.id='jx-login-brand';"
           "b.innerHTML='<img src=\"/jinx-logo.jpg\" alt=\"سـوپـرجـیـنکس\">"
