@@ -111,17 +111,29 @@ def _learn_domain():
     except Exception as e: log("domain learn:", e)
     return ""
 
+def _env_domain():
+    for k in ("PUBLIC_DOMAIN", "PUBLIC_URL", "APP_URL", "SITE_URL", "RAILWAY_PUBLIC_DOMAIN",
+              "RENDER_EXTERNAL_HOSTNAME", "RENDER_EXTERNAL_URL", "KOYEB_PUBLIC_DOMAIN", "FLY_PUBLIC_DOMAIN",
+              "INSTABOX_DOMAIN", "HOST_DOMAIN", "DOMAIN"):
+        v = (os.getenv(k) or "").strip()
+        if not v: continue
+        if "://" in v: v = urllib.parse.urlparse(v).hostname or ""
+        d = _valid_domain(v.split("/")[0].split(":")[0])
+        if d: return d
+    if os.getenv("FLY_APP_NAME"): return _valid_domain(os.getenv("FLY_APP_NAME") + ".fly.dev")
+    return ""
+
 def get_domain():
-    env = next((d for d in (_valid_domain(os.getenv(k)) for k in ("PUBLIC_DOMAIN", "RAILWAY_PUBLIC_DOMAIN",
-               "RENDER_EXTERNAL_HOSTNAME", "KOYEB_PUBLIC_DOMAIN", "FLY_PUBLIC_DOMAIN")) if d), "")
-    if not env and os.getenv("FLY_APP_NAME"): env = _valid_domain(os.getenv("FLY_APP_NAME") + ".fly.dev")
+    env = _env_domain()
     if env: return env
     saved = ""
     try: saved = _valid_domain(open(DOMAIN_FILE).read())
     except Exception: pass
-    if saved: return saved            # a learned domain never replaces the saved one (Host-header guard);
-                                      # to move domains set PUBLIC_DOMAIN (env always wins, above)
     learned = _learn_domain()
+    _tmp = (".instabox.tech", ".trycloudflare.com", ".loca.lt", ".ngrok-free.app", ".ngrok.io")
+    if saved and not (learned and learned != saved and saved.endswith(_tmp) and learned.endswith(_tmp)):
+        return saved                  # learned never replaces a real saved domain (Host-header guard)
+    if saved and learned == saved: return saved
     if learned:
         try: open(DOMAIN_FILE, "w").write(learned); log("domain learned from first visits:", learned)
         except Exception: pass
@@ -628,7 +640,7 @@ def ensure_settings(dom=None):
     # channel, web page) next to the volume/expiry PasarGuard already sends in
     # Subscription-Userinfo. Only keys this PasarGuard version already exposes
     # are set, so an older panel never rejects the whole settings update.
-    extra = {"support_url": "https://t.me/Jinx_ad",
+    extra = {"support_url": "https://t.me/Super_Jinx",
              "profile_web_page_url": "https://t.me/Super_Jinx",
              "web_page_url": "https://t.me/Super_Jinx",
              "announce": "https://t.me/Super_Jinx"}   # Announcement in V2Ray apps: only the channel link
@@ -792,7 +804,7 @@ def watch(gids):
             if fresh:     # the clean IP group just appeared: templates + reseller access follow
                 step("templates", ensure_templates, gids); step("reseller role", ensure_reseller_role, gids)
     while True:
-        for job, every in ((lambda: attach_orphans(gids), 1), (ensure_locations, 2), (ensure_hosts, 2),
+        for job, every in ((lambda: attach_orphans(gids), 1), (ensure_locations, 2), (ensure_hosts, 1),
                            (lambda: heal_node(state), 4), (regroup, 4), (tune_db, 240)):
             if i % every == 0:
                 try:

@@ -73,7 +73,7 @@ http {
 
     # ---- bare domain: a "your panel is getting ready" page (served from Python by jinxpages.py);
     #      it opens the panel by itself when setup is done ----
-    location = / { proxy_pass http://pages/home; proxy_http_version 1.1; proxy_set_header Connection ""; proxy_connect_timeout 3s; add_header Cache-Control "no-store" always;
+    location = / { access_log /run/jinx/host.log jxhost if=$jx_learn; proxy_pass http://pages/home; proxy_http_version 1.1; proxy_set_header Connection ""; proxy_connect_timeout 3s; add_header Cache-Control "no-store" always;
       add_header X-Content-Type-Options "nosniff" always;
       add_header Referrer-Policy "strict-origin-when-cross-origin" always;
       add_header X-Frame-Options "SAMEORIGIN" always;
@@ -83,7 +83,7 @@ http {
     # ---- friendly page instead of "502 Bad Gateway" while the panel (re)starts; status code is kept,
     #      so subscription apps never mistake it for an empty subscription ----
     error_page 502 503 504 @jinx_wait;
-    location @jinx_wait { proxy_pass http://pages/wait; proxy_http_version 1.1; proxy_set_header Connection ""; proxy_connect_timeout 3s; add_header Cache-Control "no-store" always; add_header Retry-After "5" always;
+    location @jinx_wait { rewrite ^ /wait break; proxy_pass http://pages; proxy_http_version 1.1; proxy_set_header Connection ""; proxy_connect_timeout 3s; add_header Cache-Control "no-store" always; add_header Retry-After "5" always;
       add_header X-Content-Type-Options "nosniff" always;
       add_header Referrer-Policy "strict-origin-when-cross-origin" always;
       add_header X-Frame-Options "SAMEORIGIN" always;
@@ -105,7 +105,7 @@ http {
       proxy_read_timeout 60s;
       proxy_hide_header Announce; proxy_hide_header Support-URL; proxy_hide_header Profile-Web-Page-Url;
       add_header Announce "base64:aHR0cHM6Ly90Lm1lL1N1cGVyX0ppbng=" always;
-      add_header Support-URL "https://t.me/Jinx_ad" always;
+      add_header Support-URL "https://t.me/Super_Jinx" always;
       add_header Profile-Web-Page-Url "https://t.me/Super_Jinx" always;
       add_header Cache-Control "no-store" always;
       add_header X-Content-Type-Options "nosniff" always;
@@ -128,7 +128,7 @@ http {
       proxy_read_timeout 300s;
       proxy_hide_header Announce; proxy_hide_header Support-URL; proxy_hide_header Profile-Web-Page-Url;
       add_header Announce "base64:aHR0cHM6Ly90Lm1lL1N1cGVyX0ppbng=" always;
-      add_header Support-URL "https://t.me/Jinx_ad" always;
+      add_header Support-URL "https://t.me/Super_Jinx" always;
       add_header Profile-Web-Page-Url "https://t.me/Super_Jinx" always;
       add_header X-Content-Type-Options "nosniff" always;
       add_header Referrer-Policy "strict-origin-when-cross-origin" always;
@@ -181,6 +181,7 @@ http {
       sub_filter_types text/html;
       sub_filter_once on;
       sub_filter '</head>' '<script src="/jinx-ui.js" defer></script></head>';
+      access_log /run/jinx/host.log jxhost if=$jx_learn;
     }
 
     # ---- panel login API: brute-force brake (10/min per visitor IP) ----

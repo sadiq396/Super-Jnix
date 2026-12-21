@@ -19,7 +19,7 @@ class TestPages(unittest.TestCase):
 
     def test_credits_present(self):
         ui = jinxpages.get("ui").decode()
-        for needle in ("@Jinx_ad", "@sadiq_AFG1", "https://t.me/Super_Jinx"):
+        for needle in ("@Super_Jinx", "@sadiq_AFG1", "https://t.me/Super_Jinx", "سـوپـرجـیـنکس", "ᵛ¹.⁰"):
             self.assertIn(needle, ui)
 
     def test_red_glass_no_gold_pink(self):
@@ -36,6 +36,15 @@ class TestPages(unittest.TestCase):
         self.assertTrue(vals)
         for v in vals:
             self.assertEqual(base64.b64decode(v).decode(), "https://t.me/Super_Jinx")
+
+    def test_brand_dark_only_no_support_popup(self):
+        ui = jinxpages.get("ui").decode()
+        self.assertIn("jx-brand-css", ui)
+        self.assertIn('return "dark"', ui)
+        self.assertNotIn('data-jx-mode-btn="light"', ui)
+        nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
+        self.assertIn("rewrite ^ /wait break; proxy_pass http://pages;", nginx)
+        self.assertNotIn("t.me/Jinx_ad", nginx)
 
     def test_ten_configs(self):
         src = open(os.path.join(ROOT, "bootstrap.py"), encoding="utf-8").read()
