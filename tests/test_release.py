@@ -75,10 +75,10 @@ class SuperJinXReleaseTests(unittest.TestCase):
             self.assertIn("/jinx-logo.jpg", html)
             self.assertNotIn("FineVPN", html)
 
-    def test_quick_group_creates_twenty_profiles(self):
-        self.assertEqual(len(main.QUICK_PROFILES), 20)
-        self.assertEqual(len(set(main.QUICK_PROFILES)), 20)
-        self.assertIn("۲۰ پروفایل", DASHBOARD_HTML)
+    def test_quick_group_creates_ten_profiles(self):
+        self.assertEqual(len(main.QUICK_PROFILES), 10)
+        self.assertEqual(len(set(main.QUICK_PROFILES)), 10)
+        self.assertIn("۱۰ پروفایل", DASHBOARD_HTML)
 
     def test_login_has_password_visibility_control(self):
         self.assertIn("toggleLoginPassword()", LOGIN_HTML)

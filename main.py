@@ -47,7 +47,7 @@ logger = logging.getLogger("SuperJinX")
 # label; it does not route traffic to another country or change the egress node.
 VPN_COUNTRY_CODE = os.environ.get("VPN_COUNTRY_CODE", "FI").strip().upper()[:2] or "FI"
 SUPER_JINX_CLIENT_NAME = "جینکس | 𝐒𝐮𝐩𝐞𝐫 𝐉𝐢𝐧𝐗"
-# One-click group subscription: exactly 20 VLESS/WS profiles
+# One-click group subscription: exactly 10 VLESS/WS profiles
 # (fingerprint, ALPN); the first six are the original confirmed profiles.
 QUICK_PROFILES = tuple(
     (fp, alpn)
@@ -55,7 +55,7 @@ QUICK_PROFILES = tuple(
     for alpn in ("", "h2", "http/1.1")
 ) + tuple(
     (fp, alpn)
-    for fp in ("firefox", "safari", "android", "edge", "360", "qq", "random")
+    for fp in ("firefox", "safari")
     for alpn in ("", "h2")
 )
 ANNOUNCEMENT_TEXT = "هـمـکاری سـوپـر جـینکـس با مـحـمـدصـادق افغان\nتلگرام https://t.me/Super_Jinx"
@@ -1386,7 +1386,7 @@ async def set_sub_bandwidth(sub_id: str, request: Request, _=Depends(require_aut
 
 @app.post("/api/subs/{sub_id}/quick-create")
 async def quick_create_links(sub_id: str, request: Request, _=Depends(require_auth)):
-    """Batch-build the 20 WebSocket profiles in one click."""
+    """Batch-build the 10 WebSocket profiles in one click."""
     body = await request.json()
     async with SUBS_LOCK:
         sub = SUBS.get(sub_id)
@@ -1408,11 +1408,11 @@ async def quick_create_links(sub_id: str, request: Request, _=Depends(require_au
         speed_limit_bytes = 0
     expires_at = (datetime.now() + timedelta(days=days)).isoformat() if days > 0 else None
 
-    # One click = exactly 20 configs. All stay on the confirmed VLESS/WS
+    # One click = exactly 10 configs. All stay on the confirmed VLESS/WS
     # transport; only the client fingerprint / ALPN vary, starting with the
     # original six profiles (chrome/ios x default/h2/http1.1).
     profiles = QUICK_PROFILES
-    assert len(profiles) == 20
+    assert len(profiles) == 10
     abbr_f = {"chrome": "CH", "ios": "IO", "firefox": "FF", "safari": "SF",
               "android": "AN", "edge": "ED", "360": "36", "qq": "QQ", "random": "RD"}
     abbr_a = {"": "DEF", "h2": "H2", "http/1.1": "11"}
