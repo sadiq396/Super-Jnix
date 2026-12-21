@@ -239,8 +239,7 @@ class TestPages(unittest.TestCase):
         self.assertIn("if(cur!=='fa'&&cur!=='en'){cur='fa'}", ui)  # Persian default
         self.assertIn("localStorage.setItem('i18nextLng',l)", ui)
         self.assertIn('همکاری سـوپـر جـینکـس با مـحـمـدصـادق افغان', ui)                      # exact one-line cooperation
-        self.assertIn('︎ ︎ ︎︎ ׄ𓏴︎ ︎︎ׄ︎︎︎𝑀𝑢ℎ𝑎𝑚𝑚𝑎𝑑𝒔𝒂𝒅𝒊𝒒 ︎ ͜︎ ︎ ͜ ⸝⸝︎𓀦𓊇', ui)                     # exact owner frame text
-        self.assertIn("jx-owner-name", ui)               # small separate frame
+        self.assertNotIn('𝑀𝑢ℎ𝑎𝑚𝑚𝑎𝑑𝒔𝒂𝒅𝒊𝒒', ui)          # decorative owner line removed (user: این نباشه)
         self.assertIn("white-space:nowrap!important", ui)
         self.assertIn("body:has(#jx-login-brand) form button:not(.jx-eye)", ui)  # framed buttons
         self.assertIn("border:1px solid #3a3a40!important", ui)
@@ -249,7 +248,7 @@ class TestPages(unittest.TestCase):
         self.assertIn("jx-tg-ic", foot)                  # Telegram logo
         self.assertNotIn("@sadiq_AFG1", foot)            # no username shown
         self.assertGreater(ui.index("jx-login-fa-final"), ui.index("jx-ultimate-kill"))
-        self.assertIn("querySelector('.jx-owner-name')", ui)  # owner frame restored if wiped
+        self.assertIn("querySelectorAll('.jx-owner-name')", ui)  # leftover owner frame actively removed
         self.assertIn("f.id='jx-login-foot'", ui)              # footer recreated if missing
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertEqual(nginx.count("var clean=!"), 2)         # hidden until Star/GitHub gone
@@ -258,7 +257,7 @@ class TestPages(unittest.TestCase):
         self.assertEqual(nginx.count('localStorage.getItem("jx_lang")'), 2)  # early, pre-panel
         self.assertIn('__l="fa"', nginx)
         self.assertIn('localStorage.setItem("i18nextLng",__l)', nginx)
-        self.assertIn("jinx-ui.js?v=20261221l", nginx)
+        self.assertIn("jinx-ui.js?v=20261221m", nginx)
         for line in nginx.splitlines():  # no stray single quote inside sub_filter (nginx crash)
             if "sub_filter " in line:
                 self.assertEqual(line.count("'"), 4, line[:80])

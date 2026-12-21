@@ -1456,8 +1456,7 @@ def _patch(name, raw):
           "border-radius:9px;padding:7px 14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}"
         )
         _foot = ('<a class="jx-coop" href="https://t.me/Super_Jinx" target="_blank" rel="noopener">'
-                 + _TG_SVG + 'همکاری سـوپـر جـینکـس با مـحـمـدصـادق افغان</a>'
-                 '<div class="jx-owner-name" dir="ltr">' + '︎ ︎ ︎︎ ׄ𓏴︎ ︎︎ׄ︎︎︎𝑀𝑢ℎ𝑎𝑚𝑚𝑎𝑑𝒔𝒂𝒅𝒊𝒒 ︎ ͜︎ ︎ ͜ ⸝⸝︎𓀦𓊇' + '</div>')
+                 + _TG_SVG + 'همکاری سـوپـر جـینکـس با مـحـمـدصـادق افغان</a>')
         _login_js = (
           ";(function(){try{var s=document.createElement('style');s.id='jx-login-final';"
           "s.textContent=" + repr(_login_css) + ";document.head.appendChild(s);"
@@ -1872,7 +1871,7 @@ def _patch(name, raw):
           "}catch(e){}})();"
         )
 
-    # --- login Persian default + one-line cooperation footer + owner frame ---
+    # --- login Persian default + cooperation footer only (no decorative owner frame) ---
     if name == "ui":
         _fa_css = (
           "body:has(#jx-login-brand) form button:not(.jx-eye){width:100%!important;min-height:44px!important;"
@@ -1892,14 +1891,9 @@ def _patch(name, raw):
           "text-decoration:none!important;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015)),#141416!important;"
           "border:1px solid #3a3a40!important;border-radius:9px!important;padding:8px 13px!important;"
           "box-shadow:inset 0 1px 0 rgba(255,255,255,.08)!important}"
-          "#jx-login-foot .jx-owner-name{display:inline-flex!important;align-items:center!important;justify-content:center!important;"
-          "white-space:nowrap!important;max-width:calc(100vw - 20px)!important;overflow:hidden!important;"
-          "font-size:11px!important;line-height:1.7!important;color:#d4d4d8!important;background:#101012!important;"
-          "border:1px solid #2e2e33!important;border-radius:8px!important;padding:4px 13px!important}"
         )
         _fa_foot = ('<a class="jx-coop" href="https://t.me/Super_Jinx" target="_blank" rel="noopener">'
-                    + _TG_SVG + 'همکاری سـوپـر جـینکـس با مـحـمـدصـادق افغان' + '</a>'
-                    '<div class="jx-owner-name" dir="ltr">' + '︎ ︎ ︎︎ ׄ𓏴︎ ︎︎ׄ︎︎︎𝑀𝑢ℎ𝑎𝑚𝑚𝑎𝑑𝒔𝒂𝒅𝒊𝒒 ︎ ͜︎ ︎ ͜ ⸝⸝︎𓀦𓊇' + '</div>')
+                    + _TG_SVG + 'همکاری سـوپـر جـینکـس با مـحـمـدصـادق افغان' + '</a>')
         txt += (
           ";(function(){try{"
           # Persian is the default; only an explicit display-settings choice wins
@@ -1925,7 +1919,8 @@ def _patch(name, raw):
           "if(!f){f=document.createElement('div');f.id='jx-login-foot';"
           "var form=document.querySelector('form');"
           "var host=(form&&form.parentNode)||brand.parentNode||document.body;host.appendChild(f);}"
-          "if(!f.querySelector('.jx-coop')||!f.querySelector('.jx-owner-name'))"
+          "f.querySelectorAll('.jx-owner-name').forEach(function(e){e.remove()});"
+          "if(!f.querySelector('.jx-coop'))"
           "{f.dataset.jxFaFinal='2';f.innerHTML=FOOT2;}"
           "var bad='@'+'sadiq_AFG1';"
           "document.querySelectorAll('a,span,div,p').forEach(function(e){"
@@ -2221,12 +2216,11 @@ def _patch(name, raw):
       "border-radius:9px!important;background:#121214!important;color:#f5f5f6!important;border:1px solid #333338!important}"
       "#jx-login-foot{width:100%!important;max-width:min(430px,100%)!important;margin:12px auto 0!important;box-sizing:border-box!important;min-width:0!important;"
       "display:flex!important;flex-direction:column!important;align-items:center!important;gap:8px!important}"
-      "#jx-login-foot a.jx-coop,#jx-login-foot .jx-owner-name{display:inline-flex!important;align-items:center!important;"
+      "#jx-login-foot a.jx-coop{display:inline-flex!important;align-items:center!important;"
       "justify-content:center!important;gap:7px!important;white-space:nowrap!important;max-width:100%!important;overflow:hidden!important;"
       "text-overflow:ellipsis!important;box-sizing:border-box!important;color:#f5f5f6!important;text-decoration:none!important;"
       "background:#101012!important;border:1px solid #333338!important;border-radius:9px!important;padding:7px 12px!important}"
       "#jx-login-foot a.jx-coop{font-size:clamp(10px,3.2vw,13px)!important;line-height:1.6!important}"
-      "#jx-login-foot .jx-owner-name{font-size:11px!important;line-height:1.7!important;color:#d4d4d8!important}"
     )
     if name == "ui":
         txt += (
@@ -2257,6 +2251,7 @@ def _patch(name, raw):
           "if(wrap&&b.parentNode!==wrap)wrap.appendChild(b);}"
           "else b.remove();});}"
           "var f=document.getElementById('jx-login-foot');"
+          "document.querySelectorAll('.jx-owner-name').forEach(function(e){e.remove()});"
           "if(f){f.style.width='100%';f.style.maxWidth='min(430px,100%)';}}"
           "var pend=false;function q(){if(pend)return;pend=true;"
           "setTimeout(function(){pend=false;fix()},60)}"
