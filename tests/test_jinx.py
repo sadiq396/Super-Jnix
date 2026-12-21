@@ -134,6 +134,22 @@ class TestPages(unittest.TestCase):
             self.assertNotIn("@Super_Jinx", t, name)
             self.assertIn("همکاری", t, name)
 
+    def test_simple_sidebar_no_github_keep_telegram(self):
+        for name in ("home", "wait", "sub", "ui"):
+            t = jinxpages.get(name).decode()
+            self.assertIn("jx-simple-final", t, name)       # one flat frame, no gloss/3D
+            self.assertIn("backdrop-filter:none!important", t, name)
+            self.assertIn("background:#141416!important", t, name)  # dark charcoal
+            self.assertIn("https://t.me/Super_Jinx", t, name)        # Telegram kept
+            self.assertIn("jx-tg-ic", t, name)                       # Telegram logo kept
+        ui = jinxpages.get("ui").decode()
+        # GitHub logo/link/Star removed from DOM, not only hidden
+        self.assertIn('svg.lucide-github', ui)
+        self.assertIn("[aria-label*='github' i]", ui)
+        self.assertIn("w.remove()", ui)
+        # final layer comes after the glossy sidebar layer so flat wins
+        self.assertGreater(ui.rindex("jx-simple-final"), ui.rindex("jx-sidebar-final"))
+
 if __name__ == "__main__":
     unittest.main()
 

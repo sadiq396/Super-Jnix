@@ -1611,6 +1611,56 @@ def _patch(name, raw):
                 "s.textContent=" + repr(_sidebar_css) + ";document.head.appendChild(s)}catch(e){}})();")
     elif "</head>" in txt:
         txt = txt.replace("</head>", "<style id='jx-sidebar-final'>" + _sidebar_css + "</style></head>", 1)
+    # --- simple final: sidebar like the sample -- ONE flat frame, dark
+    # charcoal, no gloss/3D/gradient/blur; Telegram kept, GitHub gone ---
+    _simple_css = (
+      _side + "{background:#141416!important;background-image:none!important;"
+      "border:1px solid #26262a!important;box-shadow:none!important;"
+      "backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:#dcdce0!important}"
+      + _side + " :is(a,button,[role=menuitem]):not([role=switch]){background:transparent!important;"
+      "background-image:none!important;border:1px solid transparent!important;box-shadow:none!important;"
+      "backdrop-filter:none!important;color:#d6d6db!important;border-radius:8px!important}"
+      + _side + " :is(a,button,[role=menuitem]):not([role=switch]):hover{background:#1f1f22!important;"
+      "border-color:transparent!important;color:#f4f4f5!important;box-shadow:none!important;transform:none!important}"
+      + _side + " :is([data-active=true],[aria-current=page],[aria-current=true],.active)"
+      "{background:#26262a!important;background-image:none!important;border:1px solid #333338!important;"
+      "color:#fff!important;box-shadow:none!important}"
+      + _side + " :is([data-sidebar=footer],[data-slot=sidebar-footer]) :is(a,button)"
+      "{background:#1a1a1c!important;background-image:none!important;border:1px solid #2c2c30!important;"
+      "box-shadow:none!important;color:#ececee!important}"
+      + _side + " svg{filter:none!important}"
+    )
+    if name == "ui":
+        _simple_js = (
+          ";(function(){try{var s=document.createElement('style');s.id='jx-simple-final';"
+          "s.textContent=" + repr(_simple_css +
+            "a[href*='github.com'],a[href*='github.io'],[aria-label*='github' i],"
+            "[title*='github' i]{display:none!important}") + ";document.head.appendChild(s);"
+          # GitHub logo/link/Star removed from the DOM completely; Telegram untouched
+          "function kill(){"
+          "document.querySelectorAll('a[href*=\"github.com\"],a[href*=\"github.io\"],"
+          "[aria-label*=\"github\" i],[title*=\"github\" i],svg.lucide-github,svg[class*=github]')"
+          ".forEach(function(e){if(e.closest&&e.closest('a[href*=\"t.me/\"]'))return;"
+          "var w=(e.closest&&e.closest('li'))||(e.closest&&e.closest('a,button'))||e;"
+          "var par=w.parentElement;w.remove();"
+          "if(par&&par.children.length<=2&&/star|github/i.test(par.textContent||'')"
+          "&&!/تلگرام|t\\.me/i.test(par.textContent||'')&&(par.textContent||'').trim().length<40)par.remove();});"
+          "document.querySelectorAll('a,button,span,div,li').forEach(function(e){"
+          "if(e.children.length>1)return;"
+          "var t=(e.textContent||'').trim();"
+          "if(!/^(github|star|star\\s*[\\d,.]+|[\\d,.]+\\s*star|ستاره در github)$/i.test(t))return;"
+          "var w=(e.closest&&e.closest('li'))||(e.closest&&e.closest('a,button'))||e;"
+          "var par=w.parentElement;w.remove();"
+          "if(par&&par.children.length<=2&&/star|github|[\\d,]{3,}/i.test(par.textContent||'')"
+          "&&!/تلگرام|t\\.me/i.test(par.textContent||'')&&(par.textContent||'').trim().length<40)par.remove();});}"
+          "var pend=false;function q(){if(pend)return;pend=true;"
+          "setTimeout(function(){pend=false;kill()},60)}"
+          "kill();new MutationObserver(q).observe(document.body,{childList:true,subtree:true});"
+          "}catch(e){}})();"
+        )
+        txt += _simple_js
+    elif "</head>" in txt:
+        txt = txt.replace("</head>", "<style id='jx-simple-final'>" + _simple_css + "</style></head>", 1)
     return txt.encode("utf-8")
 
 _CACHE = {}
