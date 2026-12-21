@@ -350,6 +350,19 @@ class XHTTPRelayTests(unittest.IsolatedAsyncioTestCase):
             server.close()
             await server.wait_closed()
 
+class BlackTilesResponsiveGroupModalTests(unittest.TestCase):
+    def test_no_blue_palette_and_modal_responsive(self):
+        pages = DASHBOARD_HTML
+        for blue in ("#050b19", "#07152b", "#0b2040", "rgba(56,189,248", "rgba(14,165,233"):
+            self.assertNotIn(blue, pages)
+        self.assertIn(".sr-tile:hover{border-color:rgba(229,9,36,.38)!important", pages)
+        self.assertIn("width:min(520px,calc(100vw - 20px))", pages)
+        self.assertIn("max-height:calc(100dvh - 20px)", pages)
+        self.assertIn("@media(max-width:560px)", pages)
+        self.assertIn("@media(min-width:1024px)", pages)
+        self.assertIn("grid-template-columns:repeat(3,minmax(0,1fr))", pages)
+
+
 if __name__ == "__main__":
     unittest.main()
 
