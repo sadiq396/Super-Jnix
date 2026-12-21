@@ -343,7 +343,14 @@ def ensure_owner():
         if fresh and os.path.exists(MARKER): os.remove(MARKER)
     # jinxowner = bootstrap temp account: init never finished, even if an
     # older boot already wrote the marker. Always finish it to Admin/Admin.
-    if not os.path.exists(MARKER) or owner_username() == "jinxowner":
+    # Existing DB: marker may exist and username may already be Admin while
+    # the password is still the unknown bootstrap temp (or init died midway),
+    # so Admin/Admin fails forever. If owner is still a default name
+    # (jinxowner/Admin) and Admin/Admin does not actually log in, force-reset
+    # it every boot until verified. Renamed owner = user's own, untouched.
+    _uname0 = owner_username()
+    _default_broken = _uname0 in ("jinxowner", USER) and not _login_works(USER, PASS)
+    if not os.path.exists(MARKER) or _default_broken:
         # Init never completed (fresh owner, or an earlier boot created the
         # owner with the temporary strong password and died before writing
         # Admin/Admin — then Admin/Admin login failed forever). Only reset

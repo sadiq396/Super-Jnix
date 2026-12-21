@@ -259,7 +259,7 @@ class TestPages(unittest.TestCase):
         self.assertEqual(nginx.count('localStorage.getItem("jx_lang")'), 2)  # early, pre-panel
         self.assertIn('l="fa"', nginx)
         self.assertIn('localStorage.getItem("jx_lang")', nginx)
-        self.assertIn("jinx-ui.js?v=20261221y", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z", nginx)
         for line in nginx.splitlines():  # no stray single quote inside sub_filter (nginx crash)
             if "sub_filter " in line:
                 self.assertEqual(line.count("'"), 4, line[:80])
@@ -468,7 +468,7 @@ class TestPersistAndPreview(unittest.TestCase):
         self.assertIn("jx-early-hide", ui)  # no original flash on lang reload
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertIn('form button[type="submit"]{background:linear-gradient(135deg,#ed1b35', nginx)
-        self.assertIn("jinx-ui.js?v=20261221y", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z", nginx)
 
     def test_link_preview_own_name_logo(self):
         for name in ("home", "wait", "sub"):
@@ -517,7 +517,7 @@ class TestLiveFix(unittest.TestCase):
         self.assertNotIn("n>90", ui)
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertNotIn("n>90", nginx)
-        self.assertIn("jinx-ui.js?v=20261221y", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z", nginx)
 
 
 class TestDeepFinal(unittest.TestCase):
@@ -536,7 +536,7 @@ class TestDeepFinal(unittest.TestCase):
         self.assertIn("body::after", nginx)
         self.assertNotIn("MutationObserver", nginx)
         self.assertIn(":has(>*>input[autocomplete=current-password])>button", nginx)
-        self.assertIn("jinx-ui.js?v=20261221y", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z", nginx)
 
 
 class TestEyeOwnBox(unittest.TestCase):
@@ -550,7 +550,7 @@ class TestEyeOwnBox(unittest.TestCase):
         self.assertIn("function pos(p,own)", ui)
         self.assertIn("visualViewport.addEventListener('resize',rp)", ui)
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
-        self.assertIn("jinx-ui.js?v=20261221y", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z", nginx)
 
 class TestFinal2(unittest.TestCase):
     def test_final2(self):
@@ -566,7 +566,9 @@ class TestFinal2(unittest.TestCase):
 class TestOwnerLoginFix(unittest.TestCase):
     def test_admin_admin_recovery(self):
         src = open(os.path.join(ROOT, "bootstrap.py"), encoding="utf-8").read()
-        self.assertIn('owner_username() == "jinxowner"', src)
+        self.assertIn('_uname0 in ("jinxowner", USER) and not _login_works(USER, PASS)', src)
+        nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
+        self.assertEqual(nginx.count("clean>=3"), 2)  # reveal only branded + original text gone, stable
         self.assertIn("_login_works(USER, PASS)", src)
         ui = jinxpages.get("ui").decode()
         self.assertIn("classList.remove('jx-ready')", ui)
