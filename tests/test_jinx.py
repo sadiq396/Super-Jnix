@@ -234,6 +234,9 @@ class TestPages(unittest.TestCase):
         self.assertIn('__l="fa"', nginx)
         self.assertIn('localStorage.setItem("i18nextLng",__l)', nginx)
         self.assertIn("jinx-ui.js?v=20261221c", nginx)
+        for line in nginx.splitlines():  # no stray single quote inside sub_filter (nginx crash)
+            if "sub_filter " in line:
+                self.assertEqual(line.count("'"), 4, line[:80])
 
 if __name__ == "__main__":
     unittest.main()
