@@ -123,6 +123,7 @@ class TestPages(unittest.TestCase):
             self.assertIn(tag, gp)  # new paths auto-added on upgrade, old kept
         ui = jinxpages.get("ui").decode()
         self.assertIn("jx-wifi-premium", ui); self.assertIn("jx-wifi-pulse", ui)
+        self.assertIn("jx-tidy-final", ui); self.assertIn("min-height:36px", ui)
 
 if __name__ == "__main__":
     unittest.main()

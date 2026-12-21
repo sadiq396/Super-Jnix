@@ -1536,6 +1536,24 @@ def _patch(name, raw):
                 "}catch(e){}})();")
     elif "</head>" in txt:
         txt = txt.replace("</head>", "<style id='jx-wifi-premium'>" + _wifi_css + "</style></head>", 1)
+    # --- tidy buttons, less white, sample charcoal (final) ---
+    _tidy_css = (
+      "html:not(.jx-light) button:not([role=switch]),html:not(.jx-light) a[role=button]{min-height:36px!important;padding:7px 13px!important;font-size:13px!important;font-weight:600!important;line-height:1.2!important;border-radius:9px!important;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.008)),#1a1a1c!important;color:#e7e7ea!important;border:1px solid #2f2f34!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)!important;gap:6px!important;white-space:nowrap!important}"
+      "html:not(.jx-light) button:not([role=switch]):hover,html:not(.jx-light) a[role=button]:hover{background:#222226!important;border-color:#3d3d44!important;color:#f4f4f5!important}"
+      "html:not(.jx-light) button[type=submit],html:not(.jx-light) .bg-primary,html:not(.jx-light) button[class*=primary]{background:linear-gradient(180deg,#5b8def,#3f6fd6)!important;color:#eef4ff!important;border-color:#5b8def!important}"
+      "html:not(.jx-light) button svg,html:not(.jx-light) a[role=button] svg{width:16px!important;height:16px!important;flex:none!important}"
+      "html:not(.jx-light) [class*=toolbar],html:not(.jx-light) [role=toolbar]{display:flex!important;flex-wrap:wrap!important;gap:6px!important;align-items:center!important}"
+      "html:not(.jx-light) table th{background:#171719!important;color:#c9c9cf!important;font-size:12px!important;font-weight:600!important;padding:9px 10px!important;border-color:#26262a!important;white-space:nowrap!important}"
+      "html:not(.jx-light) table td{padding:9px 10px!important;border-color:#222226!important;color:#e7e7ea!important;vertical-align:middle!important}"
+      "html:not(.jx-light) input,html:not(.jx-light) select{height:38px!important;font-size:13px!important;background:#1c1c1f!important;color:#e7e7ea!important}"
+      "html:not(.jx-light) h1,html:not(.jx-light) h2,html:not(.jx-light) h3{color:#ececee!important}"
+      "html:not(.jx-light) aside button:not([role=switch]),html:not(.jx-light) aside a{min-height:38px!important;padding:8px 11px!important;font-size:13px!important}"
+    )
+    if name == "ui":
+        txt += (";(function(){try{var s=document.createElement('style');s.id='jx-tidy-final';"
+                "s.textContent=" + repr(_tidy_css) + ";document.head.appendChild(s)}catch(e){}})();")
+    elif "</head>" in txt:
+        txt = txt.replace("</head>", "<style id='jx-tidy-final'>" + _tidy_css + "</style></head>", 1)
     return txt.encode("utf-8")
 
 _CACHE = {}
