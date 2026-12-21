@@ -237,6 +237,10 @@ class TestPages(unittest.TestCase):
         for line in nginx.splitlines():  # no stray single quote inside sub_filter (nginx crash)
             if "sub_filter " in line:
                 self.assertEqual(line.count("'"), 4, line[:80])
+                # nginx reads $ in sub_filter as a variable: a JS regex end
+                # anchor )$/i crashes nginx ("invalid variable name"), so the
+                # early script must stay $-free (use (?![^]) for end-of-string)
+                self.assertNotIn("$", line, line[:80])
 
 if __name__ == "__main__":
     unittest.main()
