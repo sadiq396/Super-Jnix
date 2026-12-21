@@ -65,7 +65,7 @@ run_node()  { cd /opt/pg-node && SERVICE_PORT=62050 NODE_HOST=$NODE_LISTEN SERVI
                 exec ./main 2>&1; }
 run_panel() { cd /code && exec python main.py 2>&1; }
 run_nginx() { exec nginx -g 'daemon off;' 2>&1; }
-run_boot()  { cd /code && exec python bootstrap.py 2>&1; }
+run_boot()  { cd /code && exec python -u bootstrap.py 2>&1; }
 run_join()  { cd /code && exec python jinxnode.py join 2>&1; }
 run_guard() { cd /code && exec python guard.py 2>&1; }
 run_pages() { cd /code && exec python jinxpages.py 2>&1; }

@@ -89,7 +89,15 @@ TOKEN = None
 CORE_ID = None
 GIDS = {}         # group ids, shared by the watcher and the owner card
 
-def log(*a): print("[bootstrap]", *a, flush=True)
+try:
+    import signal as _signal; _signal.signal(_signal.SIGPIPE, _signal.SIG_IGN)
+except Exception: pass
+def log(*a):
+    try: print("[bootstrap]", *a, flush=True)
+    except (BrokenPipeError, OSError, ValueError):
+        try:
+            _dn = os.open(os.devnull, os.O_WRONLY); os.dup2(_dn, sys.stdout.fileno())
+        except Exception: pass
 
 # setup progress for the welcome page on the bare domain (GET /jinx/ready)
 BOOT_T = time.time()
@@ -208,7 +216,7 @@ def req(method, path, body=None, form=False, ok=(200, 201, 204), token=_GLOBAL):
             except Exception: pass
             # stale pooled socket: retry once on a fresh one, but only for
             # idempotent methods (a POST may already have been processed)
-            if attempt == 0 and method in ("GET", "PUT", "DELETE"): continue
+            if attempt == 0 and (method in ("GET", "PUT", "DELETE") or isinstance(e, (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, http.client.RemoteDisconnected))): continue
             raise
     raise last
 
@@ -246,7 +254,7 @@ asyncio.run(main())
 """
 
 def temp_key():
-    out = subprocess.run([sys.executable, "-c", TEMP_KEY_PY], cwd="/code", capture_output=True, text=True, timeout=60)
+    out = subprocess.run([sys.executable, "-c", TEMP_KEY_PY], cwd="/code", capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
     for line in out.stdout.splitlines():
         if line.startswith("KEY="): return line[4:].strip()
     raise RuntimeError(f"temp key failed: {out.stderr[-500:]}")
@@ -273,11 +281,14 @@ asyncio.run(main())
 """
 
 def write_password(mode, user, pw):
+  try:
     out = subprocess.run([sys.executable, "-c", ADMIN_PW_PY, mode, user, pw], cwd="/code",
-                         capture_output=True, text=True, timeout=90)
+                         capture_output=True, text=True, timeout=90, stdin=subprocess.DEVNULL)
     ok = out.stdout.strip().splitlines()[-1:] == ["OK"]
     if not ok: log(f"password write ({mode} {user}) failed:", (out.stdout + out.stderr)[-400:])
     return ok
+  except Exception as e:
+    log("password write error:", e); return False
 
 def strong_tmp():
     return "Jx" + secrets.token_hex(8) + "Aa9!Zz7"
@@ -301,11 +312,11 @@ asyncio.run(main())
 """
 
 def owner_token():
-    out = subprocess.run([sys.executable, "-c", TOKEN_PY], cwd="/code", capture_output=True, text=True, timeout=60)
+    out = subprocess.run([sys.executable, "-c", TOKEN_PY], cwd="/code", capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
     for line in out.stdout.splitlines():
         if line.startswith("TOKEN="): return line[6:].strip()
         if line.strip() == "NOOWNER": return None
-    raise RuntimeError(f"token failed: {(out.stdout + out.stderr)[-400:]}")
+    log("token failed:", (out.stdout + out.stderr)[-400:]); return None
 
 
 OWNER_USER_PY = """
@@ -322,7 +333,7 @@ asyncio.run(main())
 def owner_username():
     try:
         out = subprocess.run([sys.executable, "-c", OWNER_USER_PY], cwd="/code",
-                             capture_output=True, text=True, timeout=60)
+                             capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
         for line in out.stdout.splitlines():
             if line.startswith("USER="): return line[5:].strip()
     except Exception as e:
@@ -336,8 +347,11 @@ def ensure_owner():
     """First boot: owner = Admin/Admin. After that the password is YOURS: change it in the panel
     or with the owner key (API Keys page). Bootstrap never touches it again."""
     fresh = False
-    if owner_token() is None:
-        code, res = req("POST", "/api/setup/owner", {"key": temp_key(), "username": "jinxowner", "password": strong_tmp()}, token=None)
+    try: _has_owner = owner_token() is not None
+    except Exception as e: log("owner token check:", e); _has_owner = True
+    if not _has_owner:
+        try: code, res = req("POST", "/api/setup/owner", {"key": temp_key(), "username": "jinxowner", "password": strong_tmp()}, token=None)
+        except Exception as e: log("owner create error:", e); code, res = 0, str(e)
         if code not in (200, 201, 409): log(f"owner create failed {code}: {res}")
         fresh = code in (200, 201)     # owner created right now = truly first boot
         if fresh and os.path.exists(MARKER): os.remove(MARKER)
@@ -377,12 +391,15 @@ def print_owner_key():
 
 def login():
     global TOKEN
-    ensure_owner()
-    for _ in range(30):
-        tok = owner_token()
-        if tok:
-            TOKEN = tok; return
-        time.sleep(3)
+    for _round in range(20):
+        try: ensure_owner()
+        except Exception as e: log("ensure_owner retry:", e)
+        for _ in range(10):
+            try: tok = owner_token()
+            except Exception as e: log("owner token retry:", e); tok = None
+            if tok:
+                TOKEN = tok; return
+            time.sleep(2)
     raise RuntimeError("could not get an owner token")
 
 def inbound(tag, proto, port, net, path):
@@ -1069,7 +1086,8 @@ class KeyHandler(BaseHTTPRequestHandler):
         self.send_response(code); self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Cache-Control", "no-store"); self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Length", str(len(data)))
-        self.end_headers(); self.wfile.write(data)
+        try: self.end_headers(); self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError, OSError): pass
     def do_GET(self):
         path = self.path.split("?")[0]
         if path.startswith("/jinx-sub/"):
@@ -1078,7 +1096,10 @@ class KeyHandler(BaseHTTPRequestHandler):
             except Exception as e: log("clean IP sub:", e); code, hdr, body = 502, {}, b"try again"
             self.send_response(code)
             for k, v in hdr.items(): self.send_header(k, v)
-            self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body); return
+            self.send_header("Content-Length", str(len(body)))
+            try: self.end_headers(); self.wfile.write(body)
+            except (BrokenPipeError, ConnectionResetError, OSError): pass
+            return
         if path == "/jinx/ready":
             r = dict(READY); r["configs"] = bool(r["configs"] or get_domain())
             if _ready_once() and r["panel"]: r["ready"] = True     # set up before: usable as soon as the panel answers
@@ -1408,5 +1429,9 @@ def main():
     watch(gid)
 
 if __name__ == "__main__":
-    try: main()
-    except Exception as e: log("FATAL", e); sys.exit(1)
+    while True:
+        try: main(); break
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError) as e:
+            log("transient pipe error, retrying in 5s:", e); time.sleep(5)
+        except Exception as e:
+            log("bootstrap error, retrying in 10s (panel/node stay up):", e); time.sleep(10)

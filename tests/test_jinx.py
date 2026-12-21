@@ -573,3 +573,12 @@ class TestOwnerLoginFix(unittest.TestCase):
         self.assertIn("_login_works(USER, PASS)", src)
         ui = jinxpages.get("ui").decode()
         self.assertIn("classList.remove('jx-ready')", ui)
+
+class TestBrokenPipe(unittest.TestCase):
+    def test_bootstrap_never_fatal_on_broken_pipe(self):
+        src = open(os.path.join(ROOT, "bootstrap.py"), encoding="utf-8").read()
+        self.assertIn("SIGPIPE", src)
+        self.assertIn("except (BrokenPipeError, OSError, ValueError)", src)
+        self.assertIn("transient pipe error, retrying", src)
+        self.assertNotIn('log("FATAL"', src)
+        self.assertIn("stdin=subprocess.DEVNULL", src)
