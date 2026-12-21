@@ -71,6 +71,110 @@ def client_config_name(link: dict | None = None) -> str:
     return SUPER_JINX_CLIENT_NAME
 
 
+def _safe_bytes(value) -> int:
+    try:
+        return max(0, int(value or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def quota_used_bytes(link: dict | None) -> int:
+    """Exact quota usage: the larger direction only, never upload+download.
+
+    Downloading 1 GB therefore consumes 1 GB of quota; the small upload
+    requests/acknowledgements that accompany that download do not add an
+    extra ~50 MB on top.  Uploading 1 GB likewise consumes exactly 1 GB.
+    The real upload/download counters are still kept separately for stats.
+    """
+    if not link:
+        return 0
+    upload = _safe_bytes(link.get("upload_bytes"))
+    download = _safe_bytes(link.get("download_bytes"))
+    if upload or download:
+        return max(upload, download)
+    return _safe_bytes(link.get("used_bytes"))
+
+
+def normalize_link_usage(link: dict) -> int:
+    """Migrate a link to exact quota accounting and return its quota usage."""
+    link.setdefault("used_bytes", 0)
+    link.setdefault("upload_bytes", 0)
+    link.setdefault("download_bytes", 0)
+    upload = _safe_bytes(link.get("upload_bytes"))
+    download = _safe_bytes(link.get("download_bytes"))
+    if not upload and not download and _safe_bytes(link.get("used_bytes")):
+        # Legacy state with only a combined counter: keep that usage once.
+        download = _safe_bytes(link.get("used_bytes"))
+    link["upload_bytes"] = upload
+    link["download_bytes"] = download
+    link["used_bytes"] = max(upload, download)
+    return link["used_bytes"]
+
+
+def normalize_usage_state(links: dict, subs: dict) -> None:
+    """Recompute every link/group quota from exact direction counters.
+
+    This also gives back the old upload+download double-count (about
+    50 MB per 1 GB) on already-existing groups after an upgrade.
+    """
+    for link in links.values():
+        if isinstance(link, dict):
+            normalize_link_usage(link)
+    for sub_id, sub in subs.items():
+        if not isinstance(sub, dict):
+            continue
+        link_ids = {str(x) for x in (sub.get("link_ids") or [])}
+        link_ids.update(
+            str(uid) for uid, link in links.items()
+            if isinstance(link, dict) and link.get("sub_id") == sub_id
+        )
+        sub["total_used_bytes"] = sum(
+            quota_used_bytes(links[uid]) for uid in link_ids if uid in links
+        )
+
+
+async def recompute_sub_usage(sub_ids) -> None:
+    """Reset stored group usage to the exact sum of its links' quotas."""
+    wanted = {str(x) for x in (sub_ids or []) if x}
+    if not wanted:
+        return
+    async with LINKS_LOCK:
+        snap_links = dict(LINKS)
+        async with SUBS_LOCK:
+            for sub_id in wanted:
+                sub = SUBS.get(sub_id)
+                if not sub:
+                    continue
+                link_ids = {str(x) for x in (sub.get("link_ids") or [])}
+                link_ids.update(
+                    str(uid) for uid, link in snap_links.items()
+                    if link.get("sub_id") == sub_id
+                )
+                sub["total_used_bytes"] = sum(
+                    quota_used_bytes(snap_links[uid])
+                    for uid in link_ids if uid in snap_links
+                )
+
+
+def subscription_usage_pair(links) -> tuple[int, int]:
+    """Upload/download values for subscription headers.
+
+    Clients display upload+download as usage, so scale the real direction
+    counters down to the exact quota usage; their sum is then exactly the
+    quota consumed (1 MB used = 1 MB shown), with no protocol-direction
+    overhead added on top.
+    """
+    links = [link for link in links if isinstance(link, dict)]
+    upload = sum(_safe_bytes(link.get("upload_bytes")) for link in links)
+    download = sum(_safe_bytes(link.get("download_bytes")) for link in links)
+    quota = sum(quota_used_bytes(link) for link in links)
+    total = upload + download
+    if quota <= 0 or total <= 0:
+        return 0, quota
+    reported_upload = round(quota * upload / total)
+    return reported_upload, quota - reported_upload
+
+
 def _expiry_unix(value) -> int:
     if not value:
         return 0
@@ -308,9 +412,7 @@ async def load_state():
             for item in loaded_links.values():
                 if item.get("protocol") == "xhttp-stream-one":
                     item["protocol"] = "xhttp-stream-up"
-                item.setdefault("used_bytes", 0)
-                item.setdefault("upload_bytes", 0)
-                item.setdefault("download_bytes", 0)
+            normalize_usage_state(loaded_links, loaded_subs)
             LINKS.update(loaded_links)
             SUBS.update(loaded_subs)
             loaded_cats = data.get("categories", {})
@@ -335,12 +437,11 @@ async def load_state():
             try:
                 data = json.loads(pulled)
                 pulled_links = data.get("links", {})
+                pulled_subs = data.get("subs", {})
                 for item in pulled_links.values():
                     if item.get("protocol") == "xhttp-stream-one":
                         item["protocol"] = "xhttp-stream-up"
-                    item.setdefault("used_bytes", 0)
-                    item.setdefault("upload_bytes", 0)
-                    item.setdefault("download_bytes", 0)
+                normalize_usage_state(pulled_links, pulled_subs)
                 LINKS.update(pulled_links)
                 SUBS.update(data.get("subs", {}))
                 CATEGORIES.update(data.get("categories", {}))
@@ -851,7 +952,7 @@ def is_link_allowed(link: dict | None) -> bool:
             except Exception:
                 pass
     lb = link.get("limit_bytes", 0)
-    if lb > 0 and link.get("used_bytes", 0) >= lb:
+    if lb > 0 and quota_used_bytes(link) >= lb:
         return False
     return True
 
@@ -958,7 +1059,7 @@ async def _expiry_reaper():
                                 reason.append("پایان حجم گروه")
                             if sub.get("total_days", 0) and sub.get("created_at") and datetime.fromisoformat(sub["created_at"]) + timedelta(days=sub["total_days"]) < datetime.now():
                                 reason.append("پایان روز گروه")
-                        if link.get("limit_bytes", 0) > 0 and link.get("used_bytes", 0) >= link.get("limit_bytes", 0):
+                        if link.get("limit_bytes", 0) > 0 and quota_used_bytes(link) >= link.get("limit_bytes", 0):
                             reason.append("پایان حجم کانفیگ")
                         log_activity("link", f"قطع خودکار ({'، '.join(reason) or 'سقف'}): کانفیگ «{link.get('label','?')}»", "warn",
                                      meta={"uuid": uid})
@@ -1240,11 +1341,9 @@ async def restore_named_backup(name: str, _=Depends(require_auth)):
         raise HTTPException(400, "ساختار بکاپ نامعتبر")
     # Backward-compatible migration for backups created before direction counters.
     for item in links.values():
-        item.setdefault("used_bytes", 0)
-        item.setdefault("upload_bytes", 0)
-        item.setdefault("download_bytes", 0)
         if item.get("protocol") == "xhttp-stream-one":
             item["protocol"] = "xhttp-stream-up"
+    normalize_usage_state(links, subs)
     async with LINKS_LOCK:
         LINKS.clear(); LINKS.update(links)
     async with SUBS_LOCK:
@@ -1297,11 +1396,9 @@ async def restore_backup(request: Request, _=Depends(require_auth)):
         cats = {}
     # Keep backups from older versions compatible with the current counters and protocol names.
     for item in links.values():
-        item.setdefault("used_bytes", 0)
-        item.setdefault("upload_bytes", 0)
-        item.setdefault("download_bytes", 0)
         if item.get("protocol") == "xhttp-stream-one":
             item["protocol"] = "xhttp-stream-up"
+    normalize_usage_state(links, subs)
     async with LINKS_LOCK:
         LINKS.clear()
         LINKS.update(links)
@@ -1339,6 +1436,7 @@ async def bulk_links(request: Request, _=Depends(require_auth)):
             log_activity("bulk", f"حذف گروهی {deleted} کانفیگ انجام شد", "warn")
         return {"ok": True, "changed": deleted, "action": action}
     changed = 0
+    reset_sub_ids = set()
     async with LINKS_LOCK:
         for uid in ids:
             link = LINKS.get(uid)
@@ -1349,10 +1447,14 @@ async def bulk_links(request: Request, _=Depends(require_auth)):
             elif action == "deactivate":
                 link["active"] = False
             elif action == "reset_usage":
+                if link.get("sub_id"):
+                    reset_sub_ids.add(link["sub_id"])
                 link["used_bytes"] = 0
                 link["upload_bytes"] = 0
                 link["download_bytes"] = 0
             changed += 1
+    if reset_sub_ids:
+        await recompute_sub_usage(reset_sub_ids)
     if changed:
         await save_state()
         log_activity("bulk", f"عملیات گروهی {action} روی {changed} کانفیگ انجام شد", "ok")
@@ -1369,11 +1471,12 @@ async def subscription_single(uuid: str, request: Request):
     host = get_host(request)
     vless = vless_link_for_link(link, uuid, host)
     content = base64.b64encode(vless.encode()).decode()
+    reported_upload, reported_download = subscription_usage_pair([link])
     return Response(content=content, media_type="text/plain; charset=utf-8",
                     headers=_subscription_headers(
                         client_config_name(link),
-                        upload=link.get("upload_bytes", 0),
-                        download=link.get("download_bytes", 0),
+                        upload=reported_upload,
+                        download=reported_download,
                         total=link.get("limit_bytes", 0),
                         expires_at=link.get("expires_at"),
                     ))
@@ -1389,8 +1492,7 @@ async def subscription_all(request: Request, _=Depends(require_auth)):
             if is_link_allowed(d)
         ]
     content = base64.b64encode("\n".join(lines).encode()).decode()
-    upload = sum(int(d.get("upload_bytes", 0) or 0) for d in LINKS.values())
-    download = sum(int(d.get("download_bytes", 0) or 0) for d in LINKS.values())
+    upload, download = subscription_usage_pair(LINKS.values())
     return Response(content=content, media_type="text/plain; charset=utf-8", headers=_subscription_headers(
         client_config_name(), upload=upload, download=download, total=0, expires_at=None))
 
@@ -1513,8 +1615,13 @@ async def get_sub_bandwidth(sub_id: str, _=Depends(require_auth)):
     async with SUBS_LOCK:
         if sub_id not in SUBS:
             raise HTTPException(404, "not found")
-        sub = SUBS[sub_id]
-    return {"total_limit_bytes": sub.get("total_limit_bytes", 0), "total_used_bytes": sub.get("total_used_bytes", 0)}
+        sub = dict(SUBS[sub_id])
+    async with LINKS_LOCK:
+        snap_links = dict(LINKS)
+    link_ids = {str(x) for x in (sub.get("link_ids") or [])}
+    link_ids.update(str(uid) for uid, link in snap_links.items() if link.get("sub_id") == sub_id)
+    total_used = sum(quota_used_bytes(snap_links[uid]) for uid in link_ids if uid in snap_links)
+    return {"total_limit_bytes": sub.get("total_limit_bytes", 0), "total_used_bytes": total_used}
 
 @app.get("/api/subs/{sub_id}")
 async def get_sub_single(sub_id: str, request: Request, _=Depends(require_auth)):
@@ -1527,7 +1634,7 @@ async def get_sub_single(sub_id: str, request: Request, _=Depends(require_auth))
         snap_links = dict(LINKS)
     link_ids = s.get("link_ids", [])
     active_count = sum(1 for lid in link_ids if is_link_allowed(snap_links.get(lid)))
-    total_used = sum(snap_links[lid].get("used_bytes", 0) for lid in link_ids if lid in snap_links)
+    total_used = sum(quota_used_bytes(snap_links[lid]) for lid in link_ids if lid in snap_links)
     return {
         "sub_id": sub_id,
         **s,
@@ -1552,7 +1659,7 @@ async def list_subs(request: Request, _=Depends(require_auth)):
     for sid, s in snap_subs.items():
         link_ids = s.get("link_ids", [])
         active_count = sum(1 for lid in link_ids if is_link_allowed(snap_links.get(lid)))
-        total_used = sum(snap_links[lid].get("used_bytes", 0) for lid in link_ids if lid in snap_links)
+        total_used = sum(quota_used_bytes(snap_links[lid]) for lid in link_ids if lid in snap_links)
         result.append({
             "sub_id": sid,
             **s,
@@ -1627,6 +1734,7 @@ async def assign_link_to_sub(sub_id: str, request: Request, _=Depends(require_au
     async with LINKS_LOCK:
         if link_id in LINKS:
             LINKS[link_id]["sub_id"] = sub_id if action == "add" else None
+    await recompute_sub_usage({sub_id})
     asyncio.create_task(save_state())
     return {"ok": True}
 
@@ -1654,8 +1762,9 @@ async def sub_group_subscription(uuid_key: str, request: Request):
                 lines.append(vless_link_for_link(link, lid, host))
 
     content = base64.b64encode("\n".join(lines).encode()).decode()
-    upload = sum(int(LINKS.get(lid, {}).get("upload_bytes", 0) or 0) for lid in link_ids)
-    download = sum(int(LINKS.get(lid, {}).get("download_bytes", 0) or 0) for lid in link_ids)
+    upload, download = subscription_usage_pair(
+        LINKS[lid] for lid in link_ids if lid in LINKS
+    )
     group_expiry = sub.get("expires_at")
     if not group_expiry and int(sub.get("total_days", 0) or 0) > 0 and sub.get("created_at"):
         try:
@@ -1761,7 +1870,7 @@ async def get_stats(_=Depends(require_auth)):
         snap = dict(LINKS)
     upload_bytes = sum(int(link.get("upload_bytes", 0) or 0) for link in snap.values())
     download_bytes = sum(int(link.get("download_bytes", 0) or 0) for link in snap.values())
-    used_bytes = sum(int(link.get("used_bytes", 0) or 0) for link in snap.values())
+    used_bytes = sum(quota_used_bytes(link) for link in snap.values())
     protocol_counts = {}
     for link in snap.values():
         proto = str(link.get("protocol") or DEFAULT_PROTOCOL)
@@ -1776,7 +1885,7 @@ async def get_stats(_=Depends(require_auth)):
             "label": str(link.get("label") or link.get("display_name") or "سـوپـر جـینکـس"),
             "online": conn_by_uuid.get(str(uid), 0) > 0,
             "connections": conn_by_uuid.get(str(uid), 0),
-            "used_bytes": int(link.get("used_bytes", 0) or 0),
+            "used_bytes": quota_used_bytes(link),
             "upload_bytes": int(link.get("upload_bytes", 0) or 0),
             "download_bytes": int(link.get("download_bytes", 0) or 0),
         } for uid, link in snap.items()),
@@ -2033,6 +2142,7 @@ async def remove_link(uid: str) -> str | None:
                 ids = SUBS[sub_id].get("link_ids", [])
                 if uid in ids:
                     ids.remove(uid)
+        await recompute_sub_usage({sub_id})
     await save_state()
     log_activity("link", f"کانفیگ «{label}» حذف شد", "err")
     return label
@@ -2178,6 +2288,7 @@ async def list_links(request: Request, _=Depends(require_auth)):
         cid = str(d.get("category_id") or "0")
         cat = cats.get(cid)
         item = dict(d)
+        item["used_bytes"] = quota_used_bytes(d)
         item["category"] = {"id": cid, "name": cat.get("name") if cat else "عمومی",
                             "color": cat.get("color") if cat else "#10B981"}
         result.append({
@@ -2263,6 +2374,8 @@ async def update_link(uid: str, request: Request, _=Depends(require_auth)):
                 if uid not in ids:
                     ids.append(uid)
 
+    if body.get("reset_usage") or new_sub != "UNCHANGED":
+        await recompute_sub_usage({old_sub, new_sub if new_sub != "UNCHANGED" else None})
     asyncio.create_task(save_state())
     return {"ok": True}
 
@@ -2489,7 +2602,7 @@ async def public_sub_data(uuid_key: str, request: Request):
             "name": single_link.get("label") or "اشتراک تکی",
             "desc": single_link.get("note") or "",
             "link_ids": [uuid_key],
-            "total_used_bytes": single_link.get("used_bytes", 0),
+            "total_used_bytes": quota_used_bytes(single_link),
             "total_limit_bytes": single_link.get("limit_bytes", 0),
             "expires_at": single_link.get("expires_at"),
             "total_days": 0,
@@ -2524,10 +2637,10 @@ async def public_sub_data(uuid_key: str, request: Request):
             "display_name": client_config_name(link),
             "active": allowed,
             "protocol": proto,
-            "used_bytes": link.get("used_bytes", 0),
+            "used_bytes": quota_used_bytes(link),
             "upload_bytes": link.get("upload_bytes", 0),
             "download_bytes": link.get("download_bytes", 0),
-            "used_fmt": fmt_bytes(link.get("used_bytes", 0)),
+            "used_fmt": fmt_bytes(quota_used_bytes(link)),
             "limit_bytes": link.get("limit_bytes", 0),
             "limit_fmt": "∞" if link.get("limit_bytes", 0) == 0 else fmt_bytes(link["limit_bytes"]),
             "expires_at": link.get("expires_at"),
@@ -2548,7 +2661,9 @@ async def public_sub_data(uuid_key: str, request: Request):
         upload_speed = max(0, int((total_upload - previous["up"]) / elapsed))
         download_speed = max(0, int((total_download - previous["down"]) / elapsed))
     SPEED_SAMPLES[uuid_key] = {"time": now_mono, "up": total_upload, "down": total_download}
-    sub_used = sub.get("total_used_bytes", total_used)
+    # Exact quota usage from the links themselves; never the old stored
+    # upload+download total, which added roughly 50 MB per 1 GB.
+    sub_used = total_used
     total_limit = sub.get("total_limit_bytes", 0)
     # Expiry: the group-level total_days drives reaper/auto-expiry. Derive the exact
     # expiry date from the stored matrix so the public page shows the real deadline.

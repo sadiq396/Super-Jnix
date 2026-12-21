@@ -30,6 +30,7 @@ from main import (
     is_link_allowed,
     log_activity,
     logger,
+    normalize_link_usage,
     now_ir,
     resolve_client_ip,
     save_state,
@@ -174,7 +175,13 @@ def _ws_client_ip(ws: WebSocket) -> str:
 
 
 async def check_and_use(uid: str, n: int, direction: str = "upload") -> bool:
-    """Atomically validate a link and charge exact bytes to individual/group quota."""
+    """Atomically validate a link and charge exact quota bytes.
+
+    Quota is the larger direction only (see ``quota_used_bytes``): a 1 GB
+    download consumes exactly 1 GB of quota, without the accompanying
+    upload requests adding roughly another 50 MB.  Real upload/download
+    counters still record every relayed byte for statistics.
+    """
     amount = int(n)
     if amount < 0 or direction not in {"upload", "download"}:
         return False
@@ -186,9 +193,19 @@ async def check_and_use(uid: str, n: int, direction: str = "upload") -> bool:
         if not is_link_allowed(link):
             return False
 
+        # Migrate any legacy combined counter before measuring the delta.
+        old_quota = normalize_link_usage(link)
+        upload = int(link.get("upload_bytes") or 0)
+        download = int(link.get("download_bytes") or 0)
+        if direction == "upload":
+            upload += amount
+        else:
+            download += amount
+        new_quota = max(upload, download)
+        quota_delta = new_quota - old_quota
+
         link_limit = max(0, int(link.get("limit_bytes", 0) or 0))
-        link_used = max(0, int(link.get("used_bytes", 0) or 0))
-        if link_limit and amount > link_limit - link_used:
+        if link_limit and new_quota > link_limit:
             return False
 
         sub_id = link.get("sub_id")
@@ -199,17 +216,16 @@ async def check_and_use(uid: str, n: int, direction: str = "upload") -> bool:
                     return False
                 sub_limit = max(0, int(sub.get("total_limit_bytes", 0) or 0))
                 sub_used = max(0, int(sub.get("total_used_bytes", 0) or 0))
-                if sub_limit and amount > sub_limit - sub_used:
+                if sub_limit and sub_used + quota_delta > sub_limit:
                     return False
-                sub["total_used_bytes"] = sub_used + amount
+                sub["total_used_bytes"] = sub_used + quota_delta
 
-        link["used_bytes"] = link_used + amount
-        link.setdefault("upload_bytes", 0)
-        link.setdefault("download_bytes", 0)
-        link[f"{direction}_bytes"] = int(link[f"{direction}_bytes"] or 0) + amount
+        link["upload_bytes"] = upload
+        link["download_bytes"] = download
+        link["used_bytes"] = new_quota
         stats[f"{direction}_bytes"] = int(stats.get(f"{direction}_bytes", 0) or 0) + amount
         stats["total_bytes"] = int(stats.get("total_bytes", 0) or 0) + amount
-        hourly_traffic[now_ir().strftime("%H:00")] += amount
+        hourly_traffic[now_ir().strftime("%H:00")] += quota_delta
 
     _schedule_usage_persist()
     return True
@@ -370,11 +386,13 @@ async def websocket_tunnel(ws: WebSocket, uuid: str) -> None:
         _command, address, port, initial_payload = await parse_vless_header(
             first_chunk, expected_uuid=uuid
         )
-        if not await check_and_use(uuid, len(first_chunk), "upload"):
+        # Charge only the real payload; the VLESS header itself is not
+        # user traffic and must not consume quota.
+        if not await check_and_use(uuid, len(initial_payload), "upload"):
             await ws.close(code=1008, reason="quota exceeded or link disabled")
             return
-        await throttle(uuid, len(first_chunk))
-        _add_connection_bytes(conn_id, len(first_chunk))
+        await throttle(uuid, len(initial_payload))
+        _add_connection_bytes(conn_id, len(initial_payload))
         stats["total_requests"] = int(stats.get("total_requests", 0) or 0) + 1
         connections[conn_id]["dest"] = f"{address}:{port}"
 

@@ -40,6 +40,7 @@ from relay_vless import (
     IncompleteVlessHeader,
     check_and_use,
     parse_vless_header,
+    parse_vless_header_bytes,
 )
 from speed_limit import throttle
 
@@ -286,16 +287,35 @@ async def _open_tcp_for_session(session_id: str, session: dict, header_and_paylo
     asyncio.create_task(save_state())
 
 
-async def _charge_uplink(session: dict, chunk: bytes) -> None:
+def _chargeable_uplink_bytes(session: dict, chunk: bytes, *, in_order: bool = True) -> int:
+    """Real payload bytes in an uplink chunk, excluding the VLESS header."""
+    if session.get("writer") is not None or not in_order:
+        return len(chunk)
+    buffered = bytes(session.get("header_buffer") or b"")
+    try:
+        _command, _address, _port, payload = parse_vless_header_bytes(
+            buffered + chunk, expected_uuid=session["uuid"]
+        )
+    except (IncompleteVlessHeader, ValueError):
+        # Header not complete/valid yet; the write path validates it and
+        # no quota is consumed by protocol header bytes.
+        return 0
+    header_length = len(buffered) + len(chunk) - len(payload)
+    header_in_chunk = max(0, header_length - len(buffered))
+    return max(0, len(chunk) - header_in_chunk)
+
+
+async def _charge_uplink(session: dict, chunk: bytes, *, in_order: bool = True) -> None:
     if not chunk:
         return
-    if not await check_and_use(session["uuid"], len(chunk), "upload"):
+    chargeable = _chargeable_uplink_bytes(session, chunk, in_order=in_order)
+    if chargeable and not await check_and_use(session["uuid"], chargeable, "upload"):
         raise HTTPException(status_code=403, detail="quota exceeded or link disabled")
-    await throttle(session["uuid"], len(chunk))
+    await throttle(session["uuid"], chargeable)
     stats["total_requests"] = int(stats.get("total_requests", 0) or 0) + 1
     connection = connections.get(session["conn_id"])
     if connection is not None:
-        connection["bytes"] = int(connection.get("bytes", 0) or 0) + len(chunk)
+        connection["bytes"] = int(connection.get("bytes", 0) or 0) + chargeable
 
 
 async def _write_uplink_unlocked(session_id: str, session: dict, chunk: bytes) -> None:
@@ -437,7 +457,7 @@ async def packet_up_upload(uuid: str, session_id: str, seq: int, request: Reques
         if buffered_bytes > MAX_SEQUENCE_BUFFER_BYTES:
             raise HTTPException(status_code=413, detail="out-of-order packet buffer is full")
 
-        await _charge_uplink(session, body)
+        await _charge_uplink(session, body, in_order=(seq == session["next_seq"]))
         session["last_seen"] = time.monotonic()
 
         if seq > session["next_seq"]:

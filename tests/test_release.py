@@ -25,6 +25,7 @@ from relay_vless import (  # noqa: E402
 )
 from speed_limit import _Bucket  # noqa: E402
 from xhttp_siz10 import (  # noqa: E402
+    _chargeable_uplink_bytes,
     _get_or_create_session,
     _teardown,
     _write_uplink,
@@ -178,17 +179,80 @@ class VlessProtocolTests(unittest.IsolatedAsyncioTestCase):
     async def test_quota_is_not_allowed_to_overshoot(self):
         main.LINKS[TEST_UUID] = {
             "label": "quota test", "active": True, "used_bytes": 90,
-            "upload_bytes": 0, "download_bytes": 0, "limit_bytes": 100,
+            "upload_bytes": 0, "download_bytes": 90, "limit_bytes": 100,
             "expires_at": None, "ip_limit": 0, "speed_limit_bytes": 0,
         }
         try:
-            self.assertFalse(await check_and_use(TEST_UUID, 11, "upload"))
+            self.assertFalse(await check_and_use(TEST_UUID, 11, "download"))
             self.assertEqual(main.LINKS[TEST_UUID]["used_bytes"], 90)
-            self.assertTrue(await check_and_use(TEST_UUID, 10, "upload"))
+            self.assertTrue(await check_and_use(TEST_UUID, 10, "download"))
             self.assertEqual(main.LINKS[TEST_UUID]["used_bytes"], 100)
-            self.assertFalse(await check_and_use(TEST_UUID, 1, "upload"))
+            self.assertFalse(await check_and_use(TEST_UUID, 1, "download"))
         finally:
             main.LINKS.pop(TEST_UUID, None)
+
+    async def test_usage_is_exact_not_upload_plus_download(self):
+        # 1 MB downloaded + ~50 KB of accompanying upload must consume
+        # exactly 1 MB of quota, not 1 MB + 50 KB (and not +50 MB per GB).
+        one_mb = 1024 * 1024
+        sub_id = "exact-usage-group"
+        main.LINKS[TEST_UUID] = {
+            "label": "exact usage", "active": True, "used_bytes": 0,
+            "upload_bytes": 0, "download_bytes": 0, "limit_bytes": 0,
+            "expires_at": None, "ip_limit": 0, "speed_limit_bytes": 0,
+            "sub_id": sub_id,
+        }
+        main.SUBS[sub_id] = {
+            "name": "exact", "link_ids": [TEST_UUID],
+            "total_limit_bytes": 1024 ** 3, "total_used_bytes": 0,
+        }
+        try:
+            self.assertTrue(await check_and_use(TEST_UUID, one_mb, "download"))
+            self.assertTrue(await check_and_use(TEST_UUID, 50 * 1024, "upload"))
+            link = main.LINKS[TEST_UUID]
+            self.assertEqual(link["download_bytes"], one_mb)
+            self.assertEqual(link["upload_bytes"], 50 * 1024)
+            self.assertEqual(link["used_bytes"], one_mb)
+            self.assertEqual(main.quota_used_bytes(link), one_mb)
+            self.assertEqual(main.SUBS[sub_id]["total_used_bytes"], one_mb)
+            # Subscription clients add upload+download; the reported pair
+            # must sum to the exact quota usage too.
+            reported_up, reported_down = main.subscription_usage_pair([link])
+            self.assertEqual(reported_up + reported_down, one_mb)
+            # Uploading past the download only charges the excess.
+            self.assertTrue(await check_and_use(TEST_UUID, one_mb, "upload"))
+            self.assertEqual(main.LINKS[TEST_UUID]["used_bytes"], one_mb + 50 * 1024)
+            self.assertEqual(
+                main.SUBS[sub_id]["total_used_bytes"], one_mb + 50 * 1024
+            )
+        finally:
+            main.LINKS.pop(TEST_UUID, None)
+            main.SUBS.pop(sub_id, None)
+
+    def test_legacy_usage_migration_gives_back_double_count(self):
+        one_gb = 1024 ** 3
+        links = {TEST_UUID: {
+            "used_bytes": one_gb + 50 * 1024 * 1024,
+            "upload_bytes": 50 * 1024 * 1024,
+            "download_bytes": one_gb,
+            "sub_id": "legacy-group",
+        }}
+        subs = {"legacy-group": {
+            "link_ids": [TEST_UUID],
+            "total_used_bytes": one_gb + 50 * 1024 * 1024,
+        }}
+        main.normalize_usage_state(links, subs)
+        self.assertEqual(links[TEST_UUID]["used_bytes"], one_gb)
+        self.assertEqual(subs["legacy-group"]["total_used_bytes"], one_gb)
+
+    def test_xhttp_charge_excludes_vless_header(self):
+        payload = b"x" * 1000
+        chunk = vless_header(2, b"example.com", 443, payload=payload)
+        session = {
+            "uuid": TEST_UUID, "writer": None,
+            "header_buffer": bytearray(),
+        }
+        self.assertEqual(_chargeable_uplink_bytes(session, chunk), len(payload))
 
 
 class SpeedLimitTests(unittest.IsolatedAsyncioTestCase):
