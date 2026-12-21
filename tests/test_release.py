@@ -129,6 +129,13 @@ class SuperJinXReleaseTests(unittest.TestCase):
         self.assertIn("V2BoxIcon", html)
         for platform in ("اندروید", "آیفون", "ویندوز"):
             self.assertIn(platform, html)
+        # Download button is very small, between refresh and the ms chip;
+        # app logos are tiny (28px hard cap), never full-width.
+        self.assertLess(html.index('id="refresh-sub-btn"'), html.index("apps-open-btn\" onclick"))
+        self.assertLess(html.index("apps-open-btn\" onclick"), html.index('id="public-rtt"'))
+        self.assertIn("height:28px!important", html)
+        self.assertIn("width:28px!important;height:28px!important;max-width:28px!important", html)
+        self.assertIn('width="28" height="28"', html)
 
 
 class ExistingDataBootstrapTests(unittest.IsolatedAsyncioTestCase):

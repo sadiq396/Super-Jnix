@@ -3587,19 +3587,35 @@ html,body{{background:#080809!important;color:#f5f5f6!important}}
 .cfg-top::after,.dot{{background:#e50924!important}}
 input,select,textarea,.lock-inp,.fi{{background:#09090b!important;color:#f6f6f7!important;border:1px solid rgba(255,255,255,.12)!important}}
 /* Compatible apps download page + support */
-.apps-open-btn{{width:100%;margin-top:16px;display:flex;align-items:center;justify-content:center;gap:9px;padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,#ed1b35,#b80720)!important;color:#fff!important;border:1px solid rgba(255,75,96,.38)!important;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer}}
-.apps-open-btn i{{font-size:19px}}
-.apps-page{{display:none;position:fixed;inset:0;z-index:700;background:#080809;overflow-y:auto;padding:18px 14px 44px}}
-.apps-page.open{{display:block}}
+.apps-open-btn{{display:inline-flex!important;align-items:center;justify-content:center;gap:4px;height:28px!important;padding:0 8px!important;border-radius:9px;background:linear-gradient(135deg,#ed1b35,#b80720)!important;color:#fff!important;border:1px solid rgba(255,75,96,.38)!important;font-family:inherit;font-size:10px!important;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0}}
+.apps-open-btn i{{font-size:13px!important}}
+.apps-page{{display:none!important;position:fixed!important;inset:0!important;z-index:700!important;background:#080809!important;overflow-y:auto!important;padding:14px 12px 36px!important}}
+.apps-page.open{{display:block!important}}
 .apps-page-inner{{width:min(100%,720px);margin:0 auto}}
 .apps-page-head{{display:flex;align-items:flex-start;gap:14px;margin-bottom:20px}}
 .apps-back-btn{{display:inline-flex;align-items:center;gap:6px;padding:9px 13px;border-radius:11px;background:#19191c!important;color:#fff!important;border:1px solid rgba(255,255,255,.12)!important;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0}}
 .apps-platform{{margin-bottom:18px}}
 .apps-platform-title{{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:900;color:#fff;margin-bottom:10px}}
 .apps-platform-title i{{font-size:20px;color:#ff4358}}
-.download-app-logo{{width:46px;height:46px;border-radius:12px;object-fit:cover;flex-shrink:0;background:#19191c}}
+.download-app-logo{{width:28px!important;height:28px!important;max-width:28px!important;max-height:28px!important;min-width:28px;min-height:28px;border-radius:8px;object-fit:cover;flex:0 0 28px!important;background:#19191c}}
 .download-go{{margin-inline-start:auto;color:#ff4358;font-size:19px}}
 .apps-support-link{{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px;padding:13px;border-radius:13px;background:#19191c;border:1px solid rgba(255,255,255,.1);color:#ff6577;font-size:12.5px;font-weight:800;text-decoration:none}}
+/* compact top buttons + tiny app logos */
+.top-actions{{display:flex!important;align-items:center!important;gap:6px!important;flex-wrap:nowrap!important}}
+.public-action{{height:28px!important;padding:0 9px!important;font-size:10.5px!important;border-radius:9px!important;gap:4px!important;white-space:nowrap}}
+.public-action i{{font-size:13px!important}}
+.public-rtt{{height:28px!important;padding:0 8px!important;font-size:10.5px!important;border-radius:9px!important;gap:4px!important;white-space:nowrap}}
+.public-rtt i{{font-size:12px!important}}
+.apps-page .download-card{{padding:8px 10px!important;gap:8px!important;border-radius:11px!important}}
+.apps-page .download-app-name{{font-size:11px!important}}
+.apps-page .download-app-platform{{font-size:9.5px!important}}
+.apps-page .download-go{{font-size:14px!important}}
+.apps-page .download-grid{{gap:7px!important}}
+.apps-platform{{margin-bottom:13px!important}}
+.apps-platform-title{{font-size:12.5px!important;margin-bottom:7px!important}}
+.apps-back-btn{{padding:5px 9px!important;font-size:11px!important;border-radius:9px!important}}
+@media(max-width:680px){{.top-actions{{width:100%;justify-content:flex-start!important}}}}
+
 
 
 
@@ -3624,6 +3640,7 @@ input,select,textarea,.lock-inp,.fi{{background:#09090b!important;color:#f6f6f7!
     </div>
     <div class="top-actions">
       <button class="public-action" onclick="refreshSubscription()" id="refresh-sub-btn"><i class="ti ti-refresh"></i><span data-public-i18n="تازه‌سازی">تازه‌سازی</span></button>
+      <button type="button" class="apps-open-btn" onclick="openAppsPage()" title="دانلود برنامه‌های سازگار"><i class="ti ti-device-mobile-down"></i><span>دانلود برنامه</span></button>
       <span class="public-rtt" title="زمان رفت‌وبرگشت HTTP از مرورگر تا پنل؛ پینگ تونل نیست"><i class="ti ti-activity"></i><span id="public-rtt">— ms</span></span>
     </div>
   </div>
@@ -3634,7 +3651,6 @@ input,select,textarea,.lock-inp,.fi{{background:#09090b!important;color:#f6f6f7!
     <div class="brand-contact-identity"><img class="brand-contact-logo" src="/jinx-logo.jpg" alt="سـوپـر جـینکـس"><div><div class="brand-contact-title">سـوپـر جـینکـس</div><div class="brand-contact-provider">هـمـکاری سـوپـر جـینکـس با مـحـمـدصـادق افغان</div></div></div>
     <div class="brand-contact-links"><a class="jinx-tg-link" href="https://t.me/Jinx_ad" target="_blank" rel="noopener noreferrer"><i class="ti ti-headset"></i><span>پشتیبانی · @Jinx_ad</span></a><a class="jinx-tg-link" href="https://t.me/Super_Jinx" target="_blank" rel="noopener noreferrer"><i class="ti ti-brand-telegram"></i><span>تلگرام · t.me/Super_Jinx</span></a></div>
   </div>
-  <button type="button" class="apps-open-btn" onclick="openAppsPage()"><i class="ti ti-device-mobile-down"></i><span>دانلود برنامه‌های سازگار</span><i class="ti ti-chevron-left"></i></button>
   <div class="apps-page" id="apps-page" role="dialog" aria-modal="true" aria-label="دانلود برنامه‌های سازگار">
     <div class="apps-page-inner">
       <div class="apps-page-head">
@@ -3642,15 +3658,15 @@ input,select,textarea,.lock-inp,.fi{{background:#09090b!important;color:#f6f6f7!
         <div><div class="download-title">دانلود برنامه‌های سازگار</div><div class="download-subtitle">برنامهٔ متناسب با دستگاه خود را از منبع رسمی دریافت کنید و لینک اشتراک را داخل آن وارد کنید.</div></div>
       </div>
       <div class="apps-platform"><div class="apps-platform-title"><i class="ti ti-brand-android"></i> اندروید</div><div class="download-grid">
-        <a class="download-card" href="https://play.google.com/store/apps/details?id=dev.hexasoftware.v2box" target="_blank" rel="noopener noreferrer"><img class="download-app-logo" src="https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/9c/15/b3/9c15b35c-4b08-1db7-65b3-d27bfce45f3a/V2BoxIcon-0-0-1x_U007epad-0-1-85-220.png/512x512bb.jpg" alt="V2Box" loading="lazy"><span><span class="download-app-name">V2Box</span><span class="download-app-platform">Android · Google Play</span></span><i class="ti ti-download download-go"></i></a>
-        <a class="download-card" href="https://play.google.com/store/apps/details?id=app.hiddify.com" target="_blank" rel="noopener noreferrer"><img class="download-app-logo" src="https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/a3/ac/3a/a3ac3a57-9b77-b5e8-51ed-c7dd344dcbd8/AppIcon-0-0-1x_U007epad-0-1-sRGB-85-220.png/512x512bb.jpg" alt="Hiddify" loading="lazy"><span><span class="download-app-name">Hiddify</span><span class="download-app-platform">Android · Google Play</span></span><i class="ti ti-download download-go"></i></a>
+        <a class="download-card" href="https://play.google.com/store/apps/details?id=dev.hexasoftware.v2box" target="_blank" rel="noopener noreferrer"><img class="download-app-logo" width="28" height="28" src="https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/9c/15/b3/9c15b35c-4b08-1db7-65b3-d27bfce45f3a/V2BoxIcon-0-0-1x_U007epad-0-1-85-220.png/512x512bb.jpg" alt="V2Box" loading="lazy"><span><span class="download-app-name">V2Box</span><span class="download-app-platform">Android · Google Play</span></span><i class="ti ti-download download-go"></i></a>
+        <a class="download-card" href="https://play.google.com/store/apps/details?id=app.hiddify.com" target="_blank" rel="noopener noreferrer"><img class="download-app-logo" width="28" height="28" src="https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/a3/ac/3a/a3ac3a57-9b77-b5e8-51ed-c7dd344dcbd8/AppIcon-0-0-1x_U007epad-0-1-sRGB-85-220.png/512x512bb.jpg" alt="Hiddify" loading="lazy"><span><span class="download-app-name">Hiddify</span><span class="download-app-platform">Android · Google Play</span></span><i class="ti ti-download download-go"></i></a>
       </div></div>
       <div class="apps-platform"><div class="apps-platform-title"><i class="ti ti-brand-apple"></i> آیفون</div><div class="download-grid">
-        <a class="download-card" href="https://apps.apple.com/us/app/v2box-v2ray-client/id6446814690" target="_blank" rel="noopener noreferrer"><img class="download-app-logo" src="https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/9c/15/b3/9c15b35c-4b08-1db7-65b3-d27bfce45f3a/V2BoxIcon-0-0-1x_U007epad-0-1-85-220.png/512x512bb.jpg" alt="V2Box" loading="lazy"><span><span class="download-app-name">V2Box</span><span class="download-app-platform">iPhone · App Store</span></span><i class="ti ti-download download-go"></i></a>
-        <a class="download-card" href="https://apps.apple.com/us/app/hiddify-proxy-vpn/id6596777532" target="_blank" rel="noopener noreferrer"><img class="download-app-logo" src="https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/a3/ac/3a/a3ac3a57-9b77-b5e8-51ed-c7dd344dcbd8/AppIcon-0-0-1x_U007epad-0-1-sRGB-85-220.png/512x512bb.jpg" alt="Hiddify" loading="lazy"><span><span class="download-app-name">Hiddify</span><span class="download-app-platform">iPhone · App Store</span></span><i class="ti ti-download download-go"></i></a>
+        <a class="download-card" href="https://apps.apple.com/us/app/v2box-v2ray-client/id6446814690" target="_blank" rel="noopener noreferrer"><img class="download-app-logo" width="28" height="28" src="https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/9c/15/b3/9c15b35c-4b08-1db7-65b3-d27bfce45f3a/V2BoxIcon-0-0-1x_U007epad-0-1-85-220.png/512x512bb.jpg" alt="V2Box" loading="lazy"><span><span class="download-app-name">V2Box</span><span class="download-app-platform">iPhone · App Store</span></span><i class="ti ti-download download-go"></i></a>
+        <a class="download-card" href="https://apps.apple.com/us/app/hiddify-proxy-vpn/id6596777532" target="_blank" rel="noopener noreferrer"><img class="download-app-logo" width="28" height="28" src="https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/a3/ac/3a/a3ac3a57-9b77-b5e8-51ed-c7dd344dcbd8/AppIcon-0-0-1x_U007epad-0-1-sRGB-85-220.png/512x512bb.jpg" alt="Hiddify" loading="lazy"><span><span class="download-app-name">Hiddify</span><span class="download-app-platform">iPhone · App Store</span></span><i class="ti ti-download download-go"></i></a>
       </div></div>
       <div class="apps-platform"><div class="apps-platform-title"><i class="ti ti-brand-windows"></i> ویندوز</div><div class="download-grid">
-        <a class="download-card" href="https://github.com/hiddify/hiddify-app/releases/latest" target="_blank" rel="noopener noreferrer"><img class="download-app-logo" src="https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/a3/ac/3a/a3ac3a57-9b77-b5e8-51ed-c7dd344dcbd8/AppIcon-0-0-1x_U007epad-0-1-sRGB-85-220.png/512x512bb.jpg" alt="Hiddify" loading="lazy"><span><span class="download-app-name">Hiddify</span><span class="download-app-platform">Windows · Official Releases</span></span><i class="ti ti-download download-go"></i></a>
+        <a class="download-card" href="https://github.com/hiddify/hiddify-app/releases/latest" target="_blank" rel="noopener noreferrer"><img class="download-app-logo" width="28" height="28" src="https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/a3/ac/3a/a3ac3a57-9b77-b5e8-51ed-c7dd344dcbd8/AppIcon-0-0-1x_U007epad-0-1-sRGB-85-220.png/512x512bb.jpg" alt="Hiddify" loading="lazy"><span><span class="download-app-name">Hiddify</span><span class="download-app-platform">Windows · Official Releases</span></span><i class="ti ti-download download-go"></i></a>
       </div></div>
       <a class="apps-support-link" href="https://t.me/Jinx_ad" target="_blank" rel="noopener noreferrer"><i class="ti ti-headset"></i><span>پشتیبانی · @Jinx_ad</span></a>
     </div>
