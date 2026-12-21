@@ -125,6 +125,9 @@ class TestPages(unittest.TestCase):
         self.assertIn("jx-wifi-premium", ui); self.assertIn("jx-wifi-pulse", ui)
         self.assertIn("jx-tidy-final", ui); self.assertIn("min-height:36px", ui)
         self.assertIn("jx-polish-final", ui)
+        self.assertIn("jx-sidebar-final", ui)  # dark compact sidebar, no white items
+        self.assertIn("gap:2px!important", ui)
+        self.assertIn("[data-slot=sidebar-menu-item]", ui)
         for name in ("home", "wait", "sub", "ui"):
             t = jinxpages.get(name).decode()
             self.assertNotIn("@sadiq_AFG1", t, name)   # cooperation only, no username

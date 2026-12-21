@@ -1586,6 +1586,31 @@ def _patch(name, raw):
         # only panel branding/GitHub buttons are hidden (ui layer above)
         txt = txt.replace("</head>", "<style id='jx-polish-final'>" + _polish_css +
                           "a[href*='github.com']{display:inline-flex!important}</style></head>", 1)
+    # --- sidebar final: dark charcoal glass, compact tidy menu (no white
+    # items, no huge gaps) -- appended last so it wins on every page ---
+    _side = ("html:not(.jx-light) :is(aside,[data-sidebar],[data-slot^=sidebar],[class*=sidebar])")
+    _sidebar_css = (
+      _side + "{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01)),#101012!important;"
+      "border-color:#26262a!important;color:#dcdce0!important;backdrop-filter:blur(18px) saturate(1.12)!important}"
+      + _side + " :is(ul,ol,[data-sidebar=menu],[data-slot=sidebar-menu]){display:flex!important;flex-direction:column!important;gap:2px!important;margin:0!important;padding:2px 8px!important}"
+      + _side + " :is(li,[data-sidebar=menu-item],[data-slot=sidebar-menu-item]){margin:0!important;padding:0!important;min-height:0!important}"
+      + _side + " :is([data-sidebar=group],[data-slot=sidebar-group]){padding:6px 4px 2px!important;margin:0!important;gap:2px!important}"
+      + _side + " :is([data-sidebar=group-label],[data-slot=sidebar-group-label]){min-height:0!important;height:auto!important;padding:8px 12px 4px!important;margin:0!important;font-size:11px!important;color:#8e8e96!important;background:transparent!important;border:0!important}"
+      + _side + " :is(a,button,[role=menuitem]):not([role=switch]){background:transparent!important;background-image:none!important;"
+      "border:1px solid transparent!important;color:#d6d6db!important;box-shadow:none!important;min-height:38px!important;height:auto!important;"
+      "padding:8px 11px!important;margin:0!important;font-size:13px!important;font-weight:600!important;line-height:1.25!important;border-radius:9px!important}"
+      + _side + " :is(a,button,[role=menuitem]):not([role=switch]):hover{background:#1d1d20!important;border-color:#303036!important;color:#f4f4f5!important}"
+      + _side + " :is([data-active=true],[aria-current=page],[aria-current=true],.active){background:#242428!important;border:1px solid #3a3a40!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)!important}"
+      + _side + " :is(.bg-primary,[class*=primary],button[type=submit]){background:transparent!important;background-image:none!important;color:#d6d6db!important;border-color:transparent!important}"
+      + _side + " svg{width:17px!important;height:17px!important;flex:none!important;color:#c9c9cf!important}"
+      + _side + " :is([data-sidebar=footer],[data-slot=sidebar-footer]){padding:8px!important;margin:0!important;gap:2px!important}"
+      + _side + " :is([data-sidebar=footer],[data-slot=sidebar-footer]) :is(a,button){background:#171719!important;border:1px solid #2c2c30!important;color:#ececee!important}"
+    )
+    if name == "ui":
+        txt += (";(function(){try{var s=document.createElement('style');s.id='jx-sidebar-final';"
+                "s.textContent=" + repr(_sidebar_css) + ";document.head.appendChild(s)}catch(e){}})();")
+    elif "</head>" in txt:
+        txt = txt.replace("</head>", "<style id='jx-sidebar-final'>" + _sidebar_css + "</style></head>", 1)
     return txt.encode("utf-8")
 
 _CACHE = {}
