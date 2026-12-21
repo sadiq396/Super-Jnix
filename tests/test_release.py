@@ -372,6 +372,17 @@ class SettingsDarkerPremiumTests(unittest.TestCase):
         self.assertIn('sec-hero-ico"><img src="/jinx-logo.jpg"', pages)
         self.assertIn('sec-panel-ico"><img src="/jinx-logo.jpg"', pages)
 
+class SecurityHardeningTests(unittest.TestCase):
+    def test_security_and_anti_tamper(self):
+        import pathlib
+        main_src = pathlib.Path("main.py").read_text(encoding="utf-8")
+        for needle in ("security_middleware", "sec-fetch-site", "Strict-Transport-Security",
+                       "X-Frame-Options", "_session_key", "SESSION_IDLE_TTL",
+                       "LOGIN_MAX_FAILURES = 5", "_integrity_digest", "X-Panel-Integrity"):
+            self.assertIn(needle, main_src)
+        self.assertIn("anti-tamper copy protection", LOGIN_HTML)
+        self.assertIn("anti-tamper copy protection", DASHBOARD_HTML)
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -253,6 +253,46 @@ app.add_middleware(
     allow_headers=["Content-Type", "X-Requested-With"],
 )
 
+def _integrity_digest() -> str:
+    """SHA-256 of core panel files; detects tampering after deployment."""
+    h = hashlib.sha256()
+    for name in ("main.py", "pages.py"):
+        try:
+            h.update((Path(__file__).resolve().parent / name).read_bytes())
+        except Exception:
+            h.update(b"missing")
+    return h.hexdigest()
+
+INTEGRITY_DIGEST = _integrity_digest()
+
+@app.middleware("http")
+async def security_middleware(request: Request, call_next):
+    # CSRF defense: cookie-authenticated mutations must be same-origin.
+    if request.method in {"POST", "PUT", "PATCH", "DELETE"} and request.url.path.startswith("/api/"):
+        if request.headers.get("sec-fetch-site", "").lower() == "cross-site":
+            return JSONResponse({"detail": "forbidden"}, status_code=403)
+        origin = request.headers.get("origin") or request.headers.get("referer") or ""
+        if origin:
+            try:
+                origin_host = urlsplit(origin).netloc.lower()
+            except Exception:
+                origin_host = ""
+            if origin_host and origin_host != request.headers.get("host", "").lower():
+                return JSONResponse({"detail": "forbidden"}, status_code=403)
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Panel-Integrity", INTEGRITY_DIGEST[:16])
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
+    response.headers.setdefault("Content-Security-Policy", "frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+    response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+    if request.url.scheme == "https" or request.headers.get("x-forwarded-proto", "").lower() == "https":
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    if request.url.path.startswith("/api/") or request.url.path in {"/login", "/dashboard"}:
+        response.headers["Cache-Control"] = "no-store, max-age=0"
+    return response
+
 async def load_state():
     global LINKS, AUTH, SUBS, CATEGORIES
     try:
@@ -455,7 +495,8 @@ def log_activity(kind: str, message: str, level: str = "info", meta: dict | None
 # ── Auth ──────────────────────────────────────────────────────────────────────
 SESSION_COOKIE = "vpn_session"
 # Admin sessions now expire and roll over instead of lasting a full year.
-SESSION_TTL = int(os.environ.get("SESSION_TTL_SECONDS", str(60 * 60 * 24 * 30)))  # 30 days default
+SESSION_TTL = int(os.environ.get("SESSION_TTL_SECONDS", str(60 * 60 * 24 * 7)))  # 7 days absolute
+SESSION_IDLE_TTL = int(os.environ.get("SESSION_IDLE_SECONDS", str(60 * 60 * 12)))  # 12h idle
 
 def hash_password(pw: str) -> str:
     """PBKDF2 password hash; legacy SHA-256 hashes remain verifiable for migration."""
@@ -489,8 +530,8 @@ SESSIONS: dict = {}
 SESSIONS_LOCK = asyncio.Lock()
 LOGIN_FAILURES: dict[str, list[float]] = defaultdict(list)
 LOGIN_LOCK = asyncio.Lock()
-LOGIN_WINDOW = 300
-LOGIN_MAX_FAILURES = 8
+LOGIN_WINDOW = 900
+LOGIN_MAX_FAILURES = 5
 
 def _login_key(ip: str, username: str | None) -> str:
     """Rate-limit key. Always keyed on the supplied username so an attacker cannot
@@ -513,13 +554,17 @@ async def record_login_failure(ip: str, username: str | None = None):
     async with LOGIN_LOCK:
         LOGIN_FAILURES[_login_key(ip, username)].append(time.time())
 
+def _session_key(token: str | None) -> str:
+    return hashlib.sha256((token or "").encode()).hexdigest()
+
 async def create_session(ip: str | None = None, ua: str | None = None) -> str:
     token = secrets.token_urlsafe(32)
     now = time.time()
     async with SESSIONS_LOCK:
-        SESSIONS[token] = {
+        SESSIONS[_session_key(token)] = {
             "expires_at": now + SESSION_TTL,
             "created_at": now,
+            "last_seen": now,
             "ip": ip or "",
             "ua": (ua or "")[:300],
             "device": detect_device(ua or ""),
@@ -530,20 +575,25 @@ async def is_valid_session(token: str | None) -> bool:
     if not token:
         return False
     async with SESSIONS_LOCK:
-        sess = SESSIONS.get(token)
+        key = _session_key(token)
+        sess = SESSIONS.get(key)
         if sess is None:
             return False
+        now = time.time()
         exp = sess.get("expires_at", 0) if isinstance(sess, dict) else sess
-        if exp < time.time():
-            SESSIONS.pop(token, None)
+        last = sess.get("last_seen", sess.get("created_at", now)) if isinstance(sess, dict) else now
+        if exp < now or now - float(last or now) > SESSION_IDLE_TTL:
+            SESSIONS.pop(key, None)
             return False
+        if isinstance(sess, dict):
+            sess["last_seen"] = now
         return True
 
 async def destroy_session(token: str | None):
     if not token:
         return
     async with SESSIONS_LOCK:
-        SESSIONS.pop(token, None)
+        SESSIONS.pop(_session_key(token), None)
 
 async def require_auth(request: Request):
     token = request.cookies.get(SESSION_COOKIE)
@@ -1626,16 +1676,19 @@ async def api_login(request: Request):
     username_ok = hmac.compare_digest(username, AUTH["username"]) if username else False
     if not username_ok or not verify_password(str(body.get("password", "")), AUTH["password_hash"]):
         await record_login_failure(ip, username or None)
+        await asyncio.sleep(0.8)
         log_activity("auth", f"تلاش ورود ناموفق از {ip}", "err")
         raise HTTPException(status_code=401, detail="نام کاربری یا رمز عبور اشتباه است")
     if not AUTH["password_hash"].startswith("pbkdf2_sha256$"):
         AUTH["password_hash"] = hash_password(str(body.get("password", "")))
         await save_state()
+    async with LOGIN_LOCK:
+        LOGIN_FAILURES.pop(_login_key(ip, username), None)
     token = await create_session(ip=ip, ua=str(request.headers.get("user-agent", "")))
     log_activity("auth", f"ورود موفق به پنل از {ip}", "ok")
     resp = JSONResponse({"ok": True})
     resp.set_cookie(SESSION_COOKIE, token, max_age=SESSION_TTL, httponly=True,
-                   secure=request.url.scheme == "https", samesite="lax", path="/")
+                   secure=request.url.scheme == "https" or request.headers.get("x-forwarded-proto", "").lower() == "https", samesite="strict", path="/")
     return resp
 
 @app.post("/api/logout")
@@ -1655,13 +1708,13 @@ async def api_change_password(request: Request, token=Depends(require_auth)):
     if not verify_password(str(body.get("current_password", "")), AUTH["password_hash"]):
         raise HTTPException(status_code=400, detail="رمز فعلی اشتباه است")
     new = str(body.get("new_password", ""))
-    if len(new) < 10:
-        raise HTTPException(status_code=400, detail="رمز جدید باید حداقل ۱۰ کاراکتر باشد")
+    if len(new) < 12:
+        raise HTTPException(status_code=400, detail="رمز جدید باید حداقل ۱۲ کاراکتر باشد")
     AUTH["password_hash"] = hash_password(new)
     async with SESSIONS_LOCK:
         SESSIONS.clear()
-        SESSIONS[token] = {"expires_at": time.time() + SESSION_TTL,
-                           "created_at": time.time(), "ip": "", "ua": "", "device": ""}
+        SESSIONS[_session_key(token)] = {"expires_at": time.time() + SESSION_TTL,
+                           "created_at": time.time(), "last_seen": time.time(), "ip": "", "ua": "", "device": ""}
     await save_state()
     log_activity("auth", "رمز عبور پنل تغییر کرد", "ok")
     return {"ok": True}
@@ -1676,15 +1729,15 @@ async def change_credentials(request: Request, token=Depends(require_auth)):
     new_password = str(body.get("new_password", ""))
     if len(username) < 3 or len(username) > 64:
         raise HTTPException(status_code=400, detail="نام کاربری باید بین ۳ تا ۶۴ کاراکتر باشد")
-    if new_password and len(new_password) < 10:
-        raise HTTPException(status_code=400, detail="رمز جدید باید حداقل ۱۰ کاراکتر باشد")
+    if new_password and len(new_password) < 12:
+        raise HTTPException(status_code=400, detail="رمز جدید باید حداقل ۱۲ کاراکتر باشد")
     AUTH["username"] = username
     if new_password:
         AUTH["password_hash"] = hash_password(new_password)
     async with SESSIONS_LOCK:
         SESSIONS.clear()
-        SESSIONS[token] = {"expires_at": time.time() + SESSION_TTL,
-                           "created_at": time.time(), "ip": "", "ua": "", "device": ""}
+        SESSIONS[_session_key(token)] = {"expires_at": time.time() + SESSION_TTL,
+                           "created_at": time.time(), "last_seen": time.time(), "ip": "", "ua": "", "device": ""}
     await save_state()
     log_activity("auth", "مشخصات ورود مدیر به‌روزرسانی شد", "ok")
     return {"ok": True, "username": username}
@@ -2205,7 +2258,7 @@ async def list_sessions(request: Request, _=Depends(require_auth)):
                 if sess.get("expires_at", 0) <= now:
                     continue
                 items.append({
-                    "token": t[:10] + "…", "current": t == cur,
+                    "token": t[:10] + "…", "current": t == _session_key(cur),
                     "login_at": sess.get("created_at"),
                     "ip": sess.get("ip") or "",
                     "device": sess.get("device") or "",
@@ -2213,7 +2266,7 @@ async def list_sessions(request: Request, _=Depends(require_auth)):
                     "expires_in_hours": round((sess.get("expires_at", now) - now) / 3600, 1)})
             else:
                 if sess > now:
-                    items.append({"token": t[:10] + "…", "current": t == cur,
+                    items.append({"token": t[:10] + "…", "current": t == _session_key(cur),
                                   "login_at": None, "ip": "", "device": "", "ua": "",
                                   "expires_in_hours": round((sess - now) / 3600, 1)})
     items.sort(key=lambda s: (s.get("login_at") or 0), reverse=True)
@@ -2224,7 +2277,7 @@ async def revoke_other_sessions(request: Request, _=Depends(require_auth)):
     cur = request.cookies.get(SESSION_COOKIE)
     removed = 0
     async with SESSIONS_LOCK:
-        stale = [t for t in list(SESSIONS.keys()) if t != cur]
+        stale = [t for t in list(SESSIONS.keys()) if t != _session_key(cur)]
         for t in stale:
             SESSIONS.pop(t, None)
             removed += 1
