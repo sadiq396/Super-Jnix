@@ -1482,6 +1482,39 @@ def _patch(name, raw):
           "}catch(e){}})();"
         )
         txt += _login_js
+
+    # --- photo match (239404): original dark charcoal everywhere ---
+    _photo_css = (
+      "html:not(.jx-light),html:not(.jx-light) body{background:#111113!important;background-image:none!important;color:#f4f4f5!important}"
+      "html:not(.jx-light) aside,html:not(.jx-light) [data-sidebar=sidebar],html:not(.jx-light) [class*=sidebar]{background:#141416!important;border-color:#26262a!important}"
+      "html:not(.jx-light) header,html:not(.jx-light) nav{background:rgba(20,20,22,.92)!important;border-color:#26262a!important}"
+      "html:not(.jx-light) [class*=card],html:not(.jx-light) [class*=dialog],html:not(.jx-light) [class*=popover],html:not(.jx-light) [class*=sheet],html:not(.jx-light) .pg-ok{background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.01)),#1a1a1c!important;border:1px solid #2c2c30!important;border-radius:10px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 16px 38px -22px rgba(0,0,0,.9)!important;backdrop-filter:blur(16px) saturate(1.12)!important}"
+      "html:not(.jx-light) input,html:not(.jx-light) select,html:not(.jx-light) textarea{background:#1f1f22!important;border:1px solid #2e2e33!important;border-radius:9px!important;color:#f4f4f5!important}"
+      "html:not(.jx-light) input::placeholder,html:not(.jx-light) textarea::placeholder{color:#8e8e96!important}"
+      "html:not(.jx-light) input:focus,html:not(.jx-light) select:focus,html:not(.jx-light) textarea:focus{border-color:#5b8def!important;box-shadow:0 0 0 3px rgba(91,141,239,.22)!important;outline:none!important}"
+      "html:not(.jx-light) button:not([role=switch]),html:not(.jx-light) a[role=button]{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015)),#1c1c1f!important;color:#f4f4f5!important;border:1px solid #333338!important;border-radius:9px!important}"
+      "html:not(.jx-light) button[type=submit],html:not(.jx-light) .bg-primary,html:not(.jx-light) button[class*=primary],html:not(.jx-light) .pg-ok .bt:not(.ol):not(.gh){background:linear-gradient(180deg,#6b9bf2,#4f7fe0)!important;color:#fff!important;border:1px solid #6b9bf2!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 10px 24px -14px rgba(79,127,224,.85)!important}"
+      "html:not(.jx-light) aside button:not([role=switch]),html:not(.jx-light) aside a,html:not(.jx-light) nav button:not([role=switch]),html:not(.jx-light) nav a{background:transparent!important;border-color:transparent!important;color:#e4e4e7!important}"
+      "html:not(.jx-light) aside [data-active=true],html:not(.jx-light) [data-sidebar] [data-active=true],html:not(.jx-light) aside a[aria-current]{background:#232327!important;border:1px solid #38383e!important;color:#fff!important}"
+      "button[role=switch][aria-checked=true],[role=switch][data-state=checked]{background:#16a34a!important;border-color:#22c55e!important}"
+      "button[role=switch][aria-checked=false],[role=switch][data-state=unchecked]{background:#b91c1c!important;border-color:#ef4444!important}"
+      ".jx-status-on{color:#4ade80!important}.jx-status-off{color:#f87171!important}"
+      "a[href*='github.com'],a[href*='github.io']{display:none!important}"
+      "html:not(.jx-light) body:has(#jx-login-brand),html:not(.jx-light) body:has(#jx-login-brand) #root,html:not(.jx-light) body:has(#jx-login-brand) main{background:#111113!important;background-image:none!important}"
+      "body:has(#jx-login-brand) [class*=card],body:has(#jx-login-brand) [class*=Card]{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}"
+      "#jx-login-brand img{width:64px!important;height:64px!important;max-width:64px!important;border-radius:14px!important}"
+      "#jx-login-foot a{background:#1c1c1f!important;border-color:#333338!important;color:#fff!important}"
+    )
+    if name == "ui":
+        txt += (";(function(){try{var s=document.createElement('style');s.id='jx-photo-final';"
+                "s.textContent=" + repr(_photo_css) + ";document.head.appendChild(s);"
+                "function clean(){var els=document.querySelectorAll('footer,div,p,span,a');"
+                "for(var i=0;i<els.length;i++){var e=els[i],t=(e.textContent||'').trim();"
+                "if(t.length<90&&/Made with|PasarGuard Team/i.test(t))e.style.display='none';}}"
+                "clean();new MutationObserver(clean).observe(document.body,{childList:true,subtree:true});"
+                "}catch(e){}})();")
+    elif "</head>" in txt:
+        txt = txt.replace("</head>", "<style id='jx-photo-final'>" + _photo_css + "</style></head>", 1)
     return txt.encode("utf-8")
 
 _CACHE = {}
