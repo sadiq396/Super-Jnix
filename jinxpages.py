@@ -1827,6 +1827,39 @@ def _patch(name, raw):
           "document.documentElement.classList.remove('jx-early-hide')}},50);"
           "}catch(e){document.documentElement.classList.remove('jx-early-hide')}})();"
         )
+
+    # --- ultimate kill: Star/PasarGuard/GitHub by TEXT NODE (widget has no
+    # github href; icon+Star+2,996 are separate nodes in a footer box) ---
+    if name == "ui":
+        txt += (
+          ";(function(){try{var st=document.createElement('style');st.id='jx-ultimate-kill';"
+          "st.textContent='a[href*=\"github\"],[href*=\"github.com\"],[aria-label*=\"github\" i],"
+          "[title*=\"github\" i],[class*=\"github\" i],[id*=\"github\" i]{display:none!important}';"
+          "(document.head||document.documentElement).appendChild(st);"
+          "function T(e){return (e&&e.textContent||'').replace(/\\s+/g,' ').trim()}"
+          "function keep(t){return /تلگرام|t\\.me|admin|داشبورد|کاربران|مدیران|تنظیمات/i.test(t)}"
+          "function box(e){var b=e;for(var i=0;i<7&&b.parentElement;i++){var par=b.parentElement;"
+          "var t=T(par);if(t.length>70||keep(t))break;b=par;"
+          "if(/star/i.test(t)&&/[\\d]{1,3},[\\d]{3}/.test(t))break;}return b}"
+          "function kill(){try{"
+          "document.querySelectorAll('[href*=\"github\"],[aria-label*=\"github\" i],"
+          "[title*=\"github\" i]').forEach(function(e){"
+          "if(e.closest&&e.closest('a[href*=\"t.me/\"]'))return;"
+          "var b=box(e);if(b&&b!==document.body&&!keep(T(b)))b.remove();});"
+          "var w=document.createTreeWalker(document.body||document.documentElement,NodeFilter.SHOW_TEXT);"
+          "var hits=[],n;while(n=w.nextNode()){var v=(n.nodeValue||'').trim();"
+          "if(/^(star|github|pasarguard|پاسارگارد|[\\d]{1,3},[\\d]{3})$/i.test(v)||"
+          "/pasarguard|پاسارگارد/i.test(v))hits.push(n);}"
+          "hits.forEach(function(n){var e=n.parentElement;if(!e)return;"
+          "var v=(n.nodeValue||'').trim();"
+          "if(/pasarguard|پاسارگارد/i.test(v)&&!/^(pasarguard|پاسارگارد)$/i.test(v)){"
+          "n.nodeValue=n.nodeValue.replace(/pasarguard/gi,'سـوپـرجـیـنکس').replace(/پاسارگارد/g,'سـوپـرجـیـنکس');return;}"
+          "var b=box(e);if(b&&b!==document.body&&b!==document.documentElement&&!keep(T(b)))b.remove();});"
+          "}catch(e){}}"
+          "kill();new MutationObserver(function(){kill()}).observe(document.documentElement,"
+          "{childList:true,subtree:true,characterData:true});setInterval(kill,700);"
+          "}catch(e){}})();"
+        )
     return txt.encode("utf-8")
 
 _CACHE = {}

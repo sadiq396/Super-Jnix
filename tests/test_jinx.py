@@ -190,8 +190,8 @@ class TestPages(unittest.TestCase):
         self.assertEqual(nginx.count("jx-early-hide"), 8)
         self.assertIn('localStorage.getItem("jx_mode")', nginx)
         self.assertIn("setTimeout(window.__jxReveal,2000)", nginx)
-        self.assertIn('a[href*="github.com"]', nginx)           # GitHub hidden pre-paint
-        self.assertLess(nginx.index('id="jx-early"'), nginx.index('src="/jinx-ui.js"'))
+        self.assertIn('[href*="github.com"]', nginx)           # GitHub hidden pre-paint
+        self.assertLess(nginx.index('id="jx-early"'), nginx.index('src="/jinx-ui.js?v='))
         ui = jinxpages.get("ui").decode()
         self.assertIn("jx-no-flash-final", ui)
         self.assertIn("html.jx-switching *", ui)                 # toggle: no transition flicker
@@ -200,6 +200,17 @@ class TestPages(unittest.TestCase):
         self.assertIn("__jxReveal", ui)                          # reveal once branded
         self.assertIn("svg.lucide-github", ui)                   # GitHub logo gone
         self.assertGreater(ui.rindex("jx-no-flash-final"), ui.rindex("jx-responsive-final"))
+
+    def test_ultimate_kill_star_pasarguard(self):
+        ui = jinxpages.get("ui").decode()
+        self.assertIn("jx-ultimate-kill", ui)
+        self.assertIn("SHOW_TEXT", ui)                 # text-node scan (no href on widget)
+        self.assertIn("pasarguard|پاسارگارد", ui)
+        self.assertGreater(ui.rindex("jx-ultimate-kill"), ui.rindex("jx-no-flash-final"))
+        nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
+        self.assertEqual(nginx.count("__jxKill"), 2)   # early kill on dashboard+login
+        self.assertIn("jinx-ui.js?v=", nginx)          # cache-busted ui script
+        self.assertIn('Cache-Control "no-store', nginx)
 
 if __name__ == "__main__":
     unittest.main()
