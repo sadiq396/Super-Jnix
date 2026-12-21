@@ -3024,6 +3024,69 @@ def _patch(name, raw):
         txt = txt.replace("setTimeout(poll,400)", "setTimeout(poll,0)")
         txt = txt.replace("var c=4;", "var c=1;")
 
+
+    # --- login body final (live: body name missing, footer PasarGuard):
+    # brand heal depended on earlier layers and lion-kill only hid leaf
+    # nodes, so "Made with <a>PasarGuard Team</a>" (non-leaf) survived and
+    # a wiped/empty brand left no name in the body. One authoritative
+    # pass: brand+name+version always before the form and visible,
+    # cooperation footer always after it, any PasarGuard/Made-with
+    # element hidden even when it has children (never form/inputs). ---
+    if name == "ui":
+        _lb_css = (
+          "#jx-login-brand{display:block!important;visibility:visible!important;"
+          "opacity:1!important;text-align:center!important}"
+          "#jx-login-brand h1{display:block!important;visibility:visible!important;"
+          "opacity:1!important;color:#fff!important;font-size:24px!important;"
+          "font-weight:800!important;line-height:1.5!important;margin:10px 0 2px!important}"
+          "#jx-login-brand p{display:block!important;visibility:visible!important;"
+          "opacity:1!important;color:#d4d4d8!important}"
+          "html.jx-light #jx-login-brand h1{color:#141416!important}"
+          "html.jx-light #jx-login-brand p{color:#52525b!important}"
+          "#jx-login-foot{display:block!important;visibility:visible!important;opacity:1!important}"
+        )
+        _lb_js = (
+          "(function(){try{"
+          "function fix(){var pw=document.querySelector('form input[type=password],"
+          "form input[autocomplete=current-password]');"
+          "if(!pw||document.querySelector('[data-sidebar=sidebar]'))return;"
+          "var form=pw.closest('form');if(!form||!form.parentNode)return;"
+          "var b=document.getElementById('jx-login-brand');"
+          "if(!b){b=document.createElement('div');b.id='jx-login-brand'}"
+          "var h=b.querySelector('h1');"
+          "if(!h||!(h.textContent||'').trim()){"
+          "b.innerHTML='<img src=\"/jinx-logo.jpg\" alt=\"سـوپـر جـینکـس\">"
+          "<h1 dir=\"rtl\">سـوپـر جـینکـس</h1><p dir=\"ltr\">ᵛ¹.⁰</p>'}"
+          "else if(h.textContent!=='سـوپـر جـینکـس')h.textContent='سـوپـر جـینکـس';"
+          "if(b.nextElementSibling!==form)form.parentNode.insertBefore(b,form);"
+          "b.style.setProperty('display','block','important');"
+          "var f=document.getElementById('jx-login-foot');"
+          "if(!f){f=document.createElement('div');f.id='jx-login-foot'}"
+          "if((f.textContent||'').indexOf('همکاری')<0)"
+          "f.innerHTML='<a class=\"jx-coop\" href=\"https://t.me/Super_Jinx\" "
+          "target=\"_blank\" rel=\"noopener\">' + _TG_SVG + "
+          "'همکاری سـوپـر جـینکـس با مـحـمـدصـادق افغان</a>';"
+          "if(f.previousElementSibling!==form){"
+          "if(form.nextSibling)form.parentNode.insertBefore(f,form.nextSibling);"
+          "else form.parentNode.appendChild(f)}"
+          "f.style.setProperty('display','block','important');"
+          "document.querySelectorAll('a,p,span,small,footer,div').forEach(function(e){"
+          "if(e.closest('#jx-login-brand,#jx-login-foot,.jx-pref'))return;"
+          "if(e.querySelector('input,button,form'))return;"
+          "var t=(e.textContent||'').trim();"
+          "if(t.length<120&&/PasarGuard|Made with/i.test(t)&&e.style.display!=='none')"
+          "e.style.setProperty('display','none','important')});}"
+          "fix();var lp=false;function lq(){if(lp)return;lp=true;"
+          "setTimeout(function(){lp=false;fix()},200)}"
+          "new MutationObserver(lq).observe(document.documentElement,"
+          "{childList:true,subtree:true});"
+          "}catch(e){}})();"
+        )
+        txt += (";(function(){try{var s=document.createElement('style');"
+                "s.id='jx-login-body-final';s.textContent=" + repr(_lb_css) +
+                ";(document.head||document.documentElement).appendChild(s);}catch(e){}})();"
+                + _lb_js)
+
     # link preview / tab: own name + logo everywhere, never PasarGuard/lion
     if "</head>" in txt:
         txt = txt.replace("<title>Super JinX", "<title>سـوپـر جـینکـس")

@@ -259,7 +259,7 @@ class TestPages(unittest.TestCase):
         self.assertEqual(nginx.count('localStorage.getItem("jx_lang")'), 2)  # early, pre-panel
         self.assertIn('l="fa"', nginx)
         self.assertIn('localStorage.getItem("jx_lang")', nginx)
-        self.assertIn("jinx-ui.js?v=20261221z9", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z10", nginx)
         for line in nginx.splitlines():  # no stray single quote inside sub_filter (nginx crash)
             if "sub_filter " in line:
                 self.assertEqual(line.count("'"), 4, line[:80])
@@ -468,7 +468,7 @@ class TestPersistAndPreview(unittest.TestCase):
         self.assertIn("jx-early-hide", ui)  # no original flash on lang reload
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertIn('form button[type="submit"]{background:linear-gradient(135deg,#ed1b35', nginx)
-        self.assertIn("jinx-ui.js?v=20261221z9", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z10", nginx)
 
     def test_link_preview_own_name_logo(self):
         for name in ("home", "wait", "sub"):
@@ -517,7 +517,7 @@ class TestLiveFix(unittest.TestCase):
         self.assertNotIn("n>90", ui)
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertNotIn("n>90", nginx)
-        self.assertIn("jinx-ui.js?v=20261221z9", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z10", nginx)
 
 
 class TestDeepFinal(unittest.TestCase):
@@ -536,7 +536,7 @@ class TestDeepFinal(unittest.TestCase):
         self.assertNotIn("body::after", nginx)  # splash removed
         self.assertNotIn("MutationObserver", nginx)
         self.assertIn(":has(>*>input[autocomplete=current-password])>button", nginx)
-        self.assertIn("jinx-ui.js?v=20261221z9", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z10", nginx)
 
 
 class TestEyeOwnBox(unittest.TestCase):
@@ -550,7 +550,7 @@ class TestEyeOwnBox(unittest.TestCase):
         self.assertIn("function pos(p,own)", ui)
         self.assertIn("visualViewport.addEventListener('resize',rp)", ui)
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
-        self.assertIn("jinx-ui.js?v=20261221z9", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z10", nginx)
 
 class TestFinal2(unittest.TestCase):
     def test_final2(self):
@@ -596,7 +596,7 @@ class TestDashFinal(unittest.TestCase):
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertNotIn("@keyframes jxbar", nginx)
         self.assertEqual(nginx.count('h.classList.add("jx-ready")'), 4)  # ready at once, both locations
-        self.assertIn("jinx-ui.js?v=20261221z9", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z10", nginx)
 
 class TestStableFinal(unittest.TestCase):
     def test_no_jitter_mixed_labels(self):
@@ -608,7 +608,7 @@ class TestStableFinal(unittest.TestCase):
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         # early head syncs i18nextLng from jx_lang before React init
         self.assertEqual(nginx.count('localStorage.setItem("i18nextLng",l)'), 2)
-        self.assertIn("jinx-ui.js?v=20261221z9", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z10", nginx)
 
 class TestNoLionFlash(unittest.TestCase):
     def test_never_reveal_original(self):
@@ -633,7 +633,7 @@ class TestNoSplash(unittest.TestCase):
         self.assertNotIn("body::after", nginx)
         self.assertNotIn("body::before", nginx)
         self.assertNotIn("jxbar", nginx)
-        self.assertIn("jinx-ui.js?v=20261221z9", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z10", nginx)
 
 
 class TestResponsiveAllPages(unittest.TestCase):
@@ -683,7 +683,7 @@ class TestHomeCirclePersianLionZ8(unittest.TestCase):
     def test_lion_kill_observer_prepaint(self):
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertEqual(nginx.count('id="jx-lion-kill"'), 2)
-        self.assertIn("jinx-ui.js?v=20261221z9", nginx)
+        self.assertIn("jinx-ui.js?v=20261221z10", nginx)
         self.assertNotIn("$", [l for l in nginx.splitlines() if "jx-lion-kill" in l][0].split("jx-lion-kill")[1].replace("$host",""))
 
 
@@ -700,3 +700,20 @@ class TestPanelNameExact(unittest.TestCase):
         self.assertIn("<title>سـوپـر جـینکـس ᵛ¹.⁰</title>", nginx)
         self.assertIn('"name":"سـوپـر جـینکـس ᵛ¹.⁰"', nginx)
         self.assertNotIn("سـوپـرجـیـنکس", nginx)
+
+
+class TestLoginBodyFinal(unittest.TestCase):
+    def test_brand_name_and_no_pasarguard_footer(self):
+        ui = jinxpages.get("ui").decode()
+        self.assertIn("jx-login-body-final", ui)
+        self.assertIn("#jx-login-brand h1{display:block!important", ui)
+        self.assertIn("b.id='jx-login-brand'", ui)
+        self.assertIn("<h1 dir=\"rtl\">سـوپـر جـینکـس</h1>", ui)
+        self.assertIn("f.id='jx-login-foot'", ui)
+        self.assertIn("همکاری سـوپـر جـینکـس با مـحـمـدصـادق افغان", ui)
+        # non-leaf footer must be hidden too (children check was the bug)
+        self.assertIn("querySelectorAll('a,p,span,small,footer,div')", ui)
+        nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
+        self.assertIn("jinx-ui.js?v=20261221z10", nginx)
+        self.assertEqual(nginx.count('querySelectorAll("a,p,span,small,footer,div,h1,h2,h3")'), 2)
+        self.assertNotIn("if(e.children.length)return;var tx", nginx)
