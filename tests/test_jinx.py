@@ -189,7 +189,10 @@ class TestPages(unittest.TestCase):
         self.assertEqual(nginx.count('id="jx-early"'), 2)
         self.assertEqual(nginx.count("jx-early-hide"), 8)
         self.assertIn('localStorage.getItem("jx_mode")', nginx)
-        self.assertIn("setTimeout(window.__jxReveal,4500)", nginx)
+        self.assertEqual(nginx.count("st>=8"), 2)              # stable consecutive checks
+        self.assertEqual(nginx.count("n>140"), 2)              # hard cap: never stuck hidden
+        self.assertIn('[class*="community" i]', nginx)         # community box hidden pre-paint
+        self.assertIn("li:has(>a[href*=\"github\"])", nginx)
         self.assertIn('[href*="github.com"]', nginx)           # GitHub hidden pre-paint
         self.assertLess(nginx.index('id="jx-early"'), nginx.index('src="/jinx-ui.js?v='))
         ui = jinxpages.get("ui").decode()
@@ -233,11 +236,12 @@ class TestPages(unittest.TestCase):
         self.assertIn("f.id='jx-login-foot'", ui)              # footer recreated if missing
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertEqual(nginx.count("var clean=!"), 2)         # hidden until Star/GitHub gone
-        self.assertEqual(nginx.count("setTimeout(window.__jxReveal,4500)"), 2)
+        self.assertEqual(nginx.count("window.__jxMut"), 6)     # mutation-quiet gate
+        self.assertIn("st=branded()?st+1:0", ui)               # ui.js same stable gate
         self.assertEqual(nginx.count('localStorage.getItem("jx_lang")'), 2)  # early, pre-panel
         self.assertIn('__l="fa"', nginx)
         self.assertIn('localStorage.setItem("i18nextLng",__l)', nginx)
-        self.assertIn("jinx-ui.js?v=20261221d", nginx)
+        self.assertIn("jinx-ui.js?v=20261221e", nginx)
         for line in nginx.splitlines():  # no stray single quote inside sub_filter (nginx crash)
             if "sub_filter " in line:
                 self.assertEqual(line.count("'"), 4, line[:80])

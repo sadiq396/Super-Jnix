@@ -1818,14 +1818,22 @@ def _patch(name, raw):
           "h.classList.remove('jx-switching')})});},true);"
           # reveal the shell only when branding is in place (early script also
           # has a hard timeout, so the page can never stay hidden)
+          # same deterministic gate as the nginx early script: mounted +
+          # branded + clean + mutation-quiet for 8 consecutive ticks, so a
+          # late-mounting Star widget can never paint; caps keep it safe
           "function branded(){if(window.__jxKill)window.__jxKill();"
           "var t=document.body?(document.body.textContent||''):'';"
           "if(/star|github|pasarguard|پاسارگارد/i.test(t))return false;"
+          "if(!document.querySelector('aside,nav,form'))return false;"
+          "if(Date.now()-(window.__jxMut||0)<250)return false;"
           "return !!(document.getElementById('jx-login-brand')||"
           "document.getElementById('jx-side-brand')||"
           "t.indexOf('سـوپـرجـیـنکس')>=0)}"
-          "var n=0,iv=setInterval(function(){n++;"
-          "if(branded()||n>80){clearInterval(iv);"
+          "var n=0,st=0,iv=setInterval(function(){n++;"
+          "st=branded()?st+1:0;"
+          "var t=document.body?(document.body.textContent||''):'';"
+          "var clean=!/star|github|pasarguard|پاسارگارد/i.test(t);"
+          "if(st>=8||(n>90&&clean&&document.querySelector('aside,nav,form'))||n>140){clearInterval(iv);"
           "if(window.__jxReveal)window.__jxReveal();"
           "document.documentElement.classList.remove('jx-early-hide')}},50);"
           "}catch(e){document.documentElement.classList.remove('jx-early-hide')}})();"
