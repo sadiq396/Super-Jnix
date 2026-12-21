@@ -107,7 +107,7 @@ class TestPages(unittest.TestCase):
         self.assertIn("#jx-login-brand h1{letter-spacing:0!important", ui)  # clear name
         self.assertIn("padding-inline-end:52px", ui)            # eye clear of placeholder
         foot = ui.split("var FOOT=", 1)[1].split("function fix", 1)[0]
-        self.assertIn("همکاری سوپر جینکس با محمدصادق افغان", foot)
+        self.assertIn("همکاری سـوپـر جـینکـس با مـحـمـدصـادق افغان", foot)
         self.assertIn("jx-tg-ic", foot)                         # Telegram logo
         self.assertNotIn("@Super_Jinx", foot)                   # no username shown
         self.assertNotIn("@sadiq_AFG1", foot)
@@ -189,7 +189,7 @@ class TestPages(unittest.TestCase):
         self.assertEqual(nginx.count('id="jx-early"'), 2)
         self.assertEqual(nginx.count("jx-early-hide"), 8)
         self.assertIn('localStorage.getItem("jx_mode")', nginx)
-        self.assertIn("setTimeout(window.__jxReveal,2000)", nginx)
+        self.assertIn("setTimeout(window.__jxReveal,4500)", nginx)
         self.assertIn('[href*="github.com"]', nginx)           # GitHub hidden pre-paint
         self.assertLess(nginx.index('id="jx-early"'), nginx.index('src="/jinx-ui.js?v='))
         ui = jinxpages.get("ui").decode()
@@ -208,7 +208,7 @@ class TestPages(unittest.TestCase):
         self.assertIn("pasarguard|پاسارگارد", ui)
         self.assertGreater(ui.rindex("jx-ultimate-kill"), ui.rindex("jx-no-flash-final"))
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
-        self.assertEqual(nginx.count("__jxKill"), 2)   # early kill on dashboard+login
+        self.assertEqual(nginx.count("__jxKill"), 6)   # early kill on dashboard+login
         self.assertIn("jinx-ui.js?v=", nginx)          # cache-busted ui script
         self.assertIn('Cache-Control "no-store', nginx)
 
@@ -229,11 +229,15 @@ class TestPages(unittest.TestCase):
         self.assertIn("jx-tg-ic", foot)                  # Telegram logo
         self.assertNotIn("@sadiq_AFG1", foot)            # no username shown
         self.assertGreater(ui.rindex("jx-login-fa-final"), ui.rindex("jx-ultimate-kill"))
+        self.assertIn("querySelector('.jx-owner-name')", ui)  # owner frame restored if wiped
+        self.assertIn("f.id='jx-login-foot'", ui)              # footer recreated if missing
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
+        self.assertEqual(nginx.count("var clean=!"), 2)         # hidden until Star/GitHub gone
+        self.assertEqual(nginx.count("setTimeout(window.__jxReveal,4500)"), 2)
         self.assertEqual(nginx.count('localStorage.getItem("jx_lang")'), 2)  # early, pre-panel
         self.assertIn('__l="fa"', nginx)
         self.assertIn('localStorage.setItem("i18nextLng",__l)', nginx)
-        self.assertIn("jinx-ui.js?v=20261221c", nginx)
+        self.assertIn("jinx-ui.js?v=20261221d", nginx)
         for line in nginx.splitlines():  # no stray single quote inside sub_filter (nginx crash)
             if "sub_filter " in line:
                 self.assertEqual(line.count("'"), 4, line[:80])

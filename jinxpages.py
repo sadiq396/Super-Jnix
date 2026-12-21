@@ -1455,8 +1455,9 @@ def _patch(name, raw):
           "background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015)),#141416!important;border:1px solid #333338!important;"
           "border-radius:9px;padding:7px 14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}"
         )
-        _foot = ('<a href="https://t.me/Super_Jinx" target="_blank" rel="noopener">'
-                 + _TG_SVG + 'همکاری سوپر جینکس با محمدصادق افغان</a>')
+        _foot = ('<a class="jx-coop" href="https://t.me/Super_Jinx" target="_blank" rel="noopener">'
+                 + _TG_SVG + 'همکاری سـوپـر جـینکـس با مـحـمـدصـادق افغان</a>'
+                 '<div class="jx-owner-name" dir="ltr">' + '︎ ︎ ︎︎ ׄ𓏴︎ ︎︎ׄ︎︎︎𝑀𝑢ℎ𝑎𝑚𝑚𝑎𝑑𝒔𝒂𝒅𝒊𝒒 ︎ ͜︎ ︎ ͜ ⸝⸝︎𓀦𓊇' + '</div>')
         _login_js = (
           ";(function(){try{var s=document.createElement('style');s.id='jx-login-final';"
           "s.textContent=" + repr(_login_css) + ";document.head.appendChild(s);"
@@ -1817,12 +1818,14 @@ def _patch(name, raw):
           "h.classList.remove('jx-switching')})});},true);"
           # reveal the shell only when branding is in place (early script also
           # has a hard timeout, so the page can never stay hidden)
-          "function branded(){var t=document.body?(document.body.textContent||''):'';"
+          "function branded(){if(window.__jxKill)window.__jxKill();"
+          "var t=document.body?(document.body.textContent||''):'';"
+          "if(/star|github|pasarguard|پاسارگارد/i.test(t))return false;"
           "return !!(document.getElementById('jx-login-brand')||"
           "document.getElementById('jx-side-brand')||"
-          "(t.indexOf('سـوپـرجـیـنکس')>=0&&t.indexOf('پاسارگارد')<0&&t.indexOf('PasarGuard')<0))}"
+          "t.indexOf('سـوپـرجـیـنکس')>=0)}"
           "var n=0,iv=setInterval(function(){n++;"
-          "if(branded()||n>30){clearInterval(iv);"
+          "if(branded()||n>80){clearInterval(iv);"
           "if(window.__jxReveal)window.__jxReveal();"
           "document.documentElement.classList.remove('jx-early-hide')}},50);"
           "}catch(e){document.documentElement.classList.remove('jx-early-hide')}})();"
@@ -1911,7 +1914,11 @@ def _patch(name, raw):
           "'Username':'نام کاربری','Password':'گذرواژه'};"
           "function fix(){var brand=document.getElementById('jx-login-brand');if(!brand)return;"
           "var f=document.getElementById('jx-login-foot');"
-          "if(f&&f.dataset.jxFaFinal!=='2'){f.dataset.jxFaFinal='2';f.innerHTML=FOOT2;}"
+          "if(!f){f=document.createElement('div');f.id='jx-login-foot';"
+          "var form=document.querySelector('form');"
+          "var host=(form&&form.parentNode)||brand.parentNode||document.body;host.appendChild(f);}"
+          "if(!f.querySelector('.jx-coop')||!f.querySelector('.jx-owner-name'))"
+          "{f.dataset.jxFaFinal='2';f.innerHTML=FOOT2;}"
           "var bad='@'+'sadiq_AFG1';"
           "document.querySelectorAll('a,span,div,p').forEach(function(e){"
           "if(e.children.length===0&&(e.textContent||'').indexOf(bad)>=0)e.remove();});"
