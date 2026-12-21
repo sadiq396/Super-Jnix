@@ -482,6 +482,14 @@ class TestPersistAndPreview(unittest.TestCase):
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertIn("<head><title>سـوپـرجـیـنکس ᵛ¹.⁰</title>", nginx)
         self.assertIn('property="og:image" content="/jinx-logo.jpg"', nginx)
+        # upstream second title + later favicon/manifest must not override ours
+        self.assertEqual(nginx.count("sub_filter '<title>PasarGuard</title>' '';"), 2)
+        self.assertEqual(nginx.count("sub_filter '/statics/favicon/favicon.ico' '/jinx-logo.jpg';"), 2)
+        self.assertEqual(nginx.count("sub_filter '/statics/favicon/logo-pwa.png' '/jinx-logo.jpg';"), 2)
+        self.assertEqual(nginx.count("sub_filter '/statics/favicon/site.webmanifest' '/jinx.webmanifest';"), 2)
+        self.assertIn('location = /statics/favicon/site.webmanifest', nginx)
+        self.assertIn('"name":"سـوپـرجـیـنکس ᵛ¹.⁰"', nginx)
+        self.assertNotIn('"name":"PasarGuard"', nginx)
 
 
 class TestOneEye(unittest.TestCase):
