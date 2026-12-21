@@ -42,6 +42,11 @@ class TestPages(unittest.TestCase):
         self.assertIn("jx-brand-css", ui)
         self.assertIn('return "dark"', ui)
         self.assertNotIn('data-jx-mode-btn="light"', ui)
+        # login: one small logo only, no big circle, eye icon not oversized
+        self.assertIn("#jx-login-brand img{display:block;margin:0 auto;width:44px!important", ui)
+        self.assertNotIn("width:132px", ui)
+        self.assertIn(".jx-eye svg{width:18px!important", ui)
+        self.assertIn("<h1>سـوپـرجـیـنکس</h1><p>ᵛ¹.⁰</p>", ui)
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertIn("rewrite ^ /wait break; proxy_pass http://pages;", nginx)
         self.assertNotIn("t.me/Jinx_ad", nginx)
