@@ -258,7 +258,7 @@ class TestPages(unittest.TestCase):
         self.assertEqual(nginx.count('localStorage.getItem("jx_lang")'), 2)  # early, pre-panel
         self.assertIn('__l="fa"', nginx)
         self.assertIn('localStorage.setItem("i18nextLng",__l)', nginx)
-        self.assertIn("jinx-ui.js?v=20261221i", nginx)
+        self.assertIn("jinx-ui.js?v=20261221j", nginx)
         for line in nginx.splitlines():  # no stray single quote inside sub_filter (nginx crash)
             if "sub_filter " in line:
                 self.assertEqual(line.count("'"), 4, line[:80])
@@ -287,6 +287,12 @@ class TestPages(unittest.TestCase):
         self.assertIn("main h1{font-size:21px!important", ui)    # dashboard type scale
         self.assertIn("[role=menuitem],[role=option]){min-height:32px!important", ui)
         self.assertIn("https://t.me/Super_Jinx", ui)              # Telegram kept
+        for name in ("home", "wait", "sub", "ui"):  # tidy final, FineVPN buttons
+            t2 = jinxpages.get(name).decode()
+            self.assertIn("jx-tidy-final", t2, name)
+            self.assertGreater(t2.rindex("jx-tidy-final"), t2.rindex("jx-premium-final"), name)
+            self.assertIn("a{color:#ff4358!important}", t2, name)  # no blue links
+            self.assertIn("accent-color:#e50924!important", t2, name)
 
 if __name__ == "__main__":
     unittest.main()

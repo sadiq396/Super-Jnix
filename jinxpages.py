@@ -2073,6 +2073,63 @@ def _patch(name, raw):
     elif "</head>" in txt:
         txt = txt.replace("</head>", "<style id='jx-premium-final'>" + _premium_css + "</style></head>", 1)
 
+    # --- tidy final: not messy, buttons exactly like the FineVPN sample
+    # (.btn 12px/500, radius 9, padding 8x14, gap 5; card framed radius
+    # 16-18, padding 17; nav item ~36px). Local check 2026-12-21 found:
+    # links still light-blue (polish layer !important beat premium),
+    # secondary panel buttons unstyled, checkbox/logo blue remnants.
+    _tidy_css = (
+      "html:not(.jx-light) a{color:#ff4358!important}"
+      "html:not(.jx-light) aside a,html:not(.jx-light) nav a,"
+      "html:not(.jx-light) #jx-login-foot a{color:#e4e4e7!important}"
+      "html:not(.jx-light) input[type=checkbox],html:not(.jx-light) input[type=radio]"
+      "{accent-color:#e50924!important}"
+      "img[alt='سـوپـرجـیـنکس']{box-shadow:0 0 0 1px rgba(229,9,36,.45),"
+      "0 8px 20px -10px rgba(229,9,36,.55)!important}"
+      # every panel button like FineVPN .btn: compact, framed, tidy
+      "html:not(.jx-light) main button:not([role=switch]),"
+      "html:not(.jx-light) [role=dialog] button:not([role=switch])"
+      "{min-height:36px!important;padding:7px 13px!important;border-radius:9px!important;"
+      "font-size:12.5px!important;font-weight:600!important;line-height:1.25!important;"
+      "border:1px solid #333338!important;background:linear-gradient(150deg,#1a1a1c,#121214)!important;"
+      "color:#f5f5f6!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)!important;"
+      "display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important}"
+      "html:not(.jx-light) main button:not([role=switch]):hover,"
+      "html:not(.jx-light) [role=dialog] button:not([role=switch]):hover"
+      "{border-color:rgba(255,67,88,.55)!important;transform:translateY(-1px)}"
+      "html:not(.jx-light) main :is(button[type=submit],.bg-primary,button[class*=primary]),"
+      "html:not(.jx-light) [role=dialog] :is(button[type=submit],.bg-primary,button[class*=primary])"
+      "{background:linear-gradient(135deg,#ed1b35,#b80720)!important;border-color:rgba(255,75,96,.45)!important;"
+      "color:#fff!important;box-shadow:0 8px 20px -10px rgba(229,9,36,.65)!important}"
+      "html:not(.jx-light) main button:has(>svg:only-child)"
+      "{width:36px!important;min-width:36px!important;padding:0!important}"
+      # inputs framed like sample, same height rhythm as buttons
+      "html:not(.jx-light) :is(input,select,textarea):not([type=checkbox]):not([type=radio])"
+      "{min-height:38px!important;border-radius:9px!important;border:1px solid #333338!important;"
+      "background:#121214!important;color:#f5f5f6!important;padding:7px 11px!important;font-size:13px!important}"
+      # cards: one frame rhythm everywhere, no messy mixed radii/padding
+      "html:not(.jx-light) :is([data-slot=card],[class*=card]){border-radius:16px!important}"
+      ":is([data-slot=card-header],[data-slot=card-content],[data-slot=card-footer])"
+      "{padding:14px 16px!important}"
+      # sub/home buttons: sample .btn proportions, primary red gradient
+      ".btn{min-height:38px!important;padding:8px 14px!important;border-radius:9px!important;"
+      "font-size:12.5px!important;font-weight:600!important;gap:6px!important;"
+      "border:1px solid #333338!important;background:linear-gradient(150deg,#1a1a1c,#121214)!important;color:#f5f5f6!important}"
+      ".btn.big,.big{min-height:44px!important;font-size:13.5px!important;border-radius:10px!important}"
+      ".btn.pri,.pri{background:linear-gradient(135deg,#ed1b35,#b80720)!important;"
+      "border-color:rgba(255,75,96,.45)!important;color:#fff!important}"
+      ".btn.tg,.tg{background:linear-gradient(180deg,#35a9e8,#2298d6)!important;"
+      "border-color:#35a9e8!important;color:#fff!important}"
+      "@media(max-width:420px){.btn{min-height:36px!important;padding:7px 11px!important}"
+      "html:not(.jx-light) main button:not([role=switch]){min-height:34px!important;"
+      "padding:6px 10px!important;font-size:12px!important}}"
+    )
+    if name == "ui":
+        txt += (";(function(){try{var s=document.createElement('style');s.id='jx-tidy-final';"
+                "s.textContent=" + repr(_tidy_css) + ";(document.head||document.documentElement).appendChild(s)}catch(e){}})();")
+    elif "</head>" in txt:
+        txt = txt.replace("</head>", "<style id='jx-tidy-final'>" + _tidy_css + "</style></head>", 1)
+
     return txt.encode("utf-8")
 
 _CACHE = {}
