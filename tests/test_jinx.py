@@ -257,7 +257,7 @@ class TestPages(unittest.TestCase):
         self.assertEqual(nginx.count('localStorage.getItem("jx_lang")'), 2)  # early, pre-panel
         self.assertIn('l="fa"', nginx)
         self.assertIn('localStorage.getItem("jx_lang")', nginx)
-        self.assertIn("jinx-ui.js?v=20261221u", nginx)
+        self.assertIn("jinx-ui.js?v=20261221v", nginx)
         for line in nginx.splitlines():  # no stray single quote inside sub_filter (nginx crash)
             if "sub_filter " in line:
                 self.assertEqual(line.count("'"), 4, line[:80])
@@ -466,7 +466,7 @@ class TestPersistAndPreview(unittest.TestCase):
         self.assertIn("jx-early-hide", ui)  # no original flash on lang reload
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertIn('form button[type="submit"]{background:linear-gradient(135deg,#ed1b35', nginx)
-        self.assertIn("jinx-ui.js?v=20261221u", nginx)
+        self.assertIn("jinx-ui.js?v=20261221v", nginx)
 
     def test_link_preview_own_name_logo(self):
         for name in ("home", "wait", "sub"):
@@ -507,7 +507,7 @@ class TestLiveFix(unittest.TestCase):
         self.assertNotIn("n>90", ui)
         nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
         self.assertNotIn("n>90", nginx)
-        self.assertIn("jinx-ui.js?v=20261221u", nginx)
+        self.assertIn("jinx-ui.js?v=20261221v", nginx)
 
 
 class TestDeepFinal(unittest.TestCase):
@@ -526,4 +526,18 @@ class TestDeepFinal(unittest.TestCase):
         self.assertIn("body::after", nginx)
         self.assertNotIn("MutationObserver", nginx)
         self.assertIn(":has(>*>input[autocomplete=current-password])>button", nginx)
-        self.assertIn("jinx-ui.js?v=20261221u", nginx)
+        self.assertIn("jinx-ui.js?v=20261221v", nginx)
+
+
+class TestEyeOwnBox(unittest.TestCase):
+    def test_eye_not_black_box(self):
+        ui = jinxpages.get("ui").decode()
+        # global button layers must not turn own eye into black box
+        self.assertIn("#jx-eye-own{position:fixed!important", ui)
+        self.assertIn("background:transparent!important", ui)
+        self.assertIn("min-height:0!important", ui)
+        self.assertIn("color:#d4d4d8!important", ui)
+        self.assertIn("function pos(p,own)", ui)
+        self.assertIn("visualViewport.addEventListener('resize',rp)", ui)
+        nginx = open(os.path.join(ROOT, "nginx.conf.template"), encoding="utf-8").read()
+        self.assertIn("jinx-ui.js?v=20261221v", nginx)
